@@ -13,6 +13,7 @@
     "preview": "node scripts/servir-preview.mjs",
     "radar:coletar": "node scripts/radar/coletar.ts --saida .cache/radar/oportunidades.json",
     "radar:mesclar": "node scripts/radar/mesclar.ts",
+    "relatorio": "node --experimental-transform-types --disable-warning=ExperimentalWarning --import ./scripts/resolver-ts.mjs scripts/relatorio-semanal.ts",
     "radar:amostra": "node scripts/radar/coletar.ts --amostra tests/unit/fixtures/pci-sudeste.html"
   },
   "dependencies": {

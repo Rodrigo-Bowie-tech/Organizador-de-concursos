@@ -46,6 +46,7 @@ Também existe o **app instalável** (PWA, Fase 9) no GitHub Pages, com os dados
 | `node scripts/gerar-icones.mjs` | refaz os PNGs de `web/icones` a partir dos SVGs (só quando o desenho mudar) |
 | `npm run radar:coletar` | coleta o PCI para `.cache/radar/oportunidades.json` (precisa da rede liberada) |
 | `npm run radar:mesclar` | junta a coleta com o banco baixado e gera `.cache/radar/escritas/lote.json` |
+| `npm run relatorio -- --dados ../organizador-dados/dados [--semana AAAA-MM-DD] [--analise arq.html]` | fechamento semanal: `.cache/relatorio/relatorio-<semana>.json`, `.html` e `.pdf` (A4, Playwright) |
 | `npm run test:e2e` | Playwright (celular, desktop e `pwa`) sobre o build, com a varredura de acessibilidade do axe; rode `npm run build` antes. No container remoto: `PLAYWRIGHT_CHROMIUM=/opt/pw-browsers/chromium npm run test:e2e` |
 
 O GitHub Actions (`.github/workflows/testes.yml`) roda tipos, unitários, build e Playwright a cada push
@@ -79,6 +80,7 @@ src/
     provas.ts      provas anteriores: dividir para a IA, pedido/validação, gabarito colado, incidência por tópico e banca
     exportacao.ts  planilhas CSV (sessões, questões) e regra do lembrete de backup
     vales.ts       vales de descanso: ganhos a cada N horas de estudo, disponíveis, em uso e o próximo
+    relatorio.ts   fechamento semanal: horas por dia × meta, planejado × realizado, questões com a regra de corte
   radar/         radar de concursos, sem React (roda também no Node pelo coletor)
     radar.ts       interface FonteConcursos, filtros (área por radical), id estável, junção com o banco
     pci.ts         parser das listagens do PCI Concursos (testado sobre HTML salvo) e leitor de robots.txt
@@ -112,6 +114,8 @@ scripts/
   montar-web.mjs       app instalável em dist/web: index.html, JS/CSS com hash, manifest, sw.js, ícones
   gerar-icones.mjs     PNGs dos ícones (Playwright) a partir de web/icones/*.svg
   servir-preview.mjs   servidor local do preview (React de node_modules) e de dist/web
+  relatorio-semanal.ts PDF do fechamento semanal (Node com --experimental-transform-types e resolver-ts.mjs)
+  resolver-ts.mjs      deixa o Node importar os .ts de src/ sem extensão
 web/icones/      ícones do app instalável (SVG + PNGs gerados, versionados)
 tests/github-falso.ts  GitHub em memória (mesmos SHAs do git) para os testes da sincronização
   radar/coletar.ts     coletor do PCI (Node 22, robots.txt, User-Agent, 1 req/4 s, cache do dia em .cache/radar)
@@ -457,6 +461,14 @@ seed sozinho.
 - **Fim das férias** (27/11/2026): 2 h por dia (dias úteis 20h–22h, fins de semana 9h–11h), metas de 2 h/dia,
   sem as exceções de férias de 27/11 a 04/12 (05/12 9h–11h e 06/12 sem estudo ficam), blocos fixos de estudo
   das férias soltos e plano refeito; os simulados fixos de 30/11 e 01/12 às 9h ficaram (a decidir com o usuário).
+- **Mentoria e fechamento semanal** (30/11/2026, a pedido do usuário): o Claude também faz o papel de mentor
+  de concursos (metas semanais por tópico, regra de corte ≥ 85% consolidado / 70–84% atenção / < 70% crítico,
+  Selo de Engajamento). O usuário não usa Tec Concursos: o desempenho vem só do app (questões criadas de provas
+  antigas, lançadas como cadernos em Provas anteriores ou no lançamento rápido, e simulados). O fechamento é um
+  PDF (`npm run relatorio`, números + análise do mentor em `--analise`) enviado por e-mail toda semana por uma
+  tarefa agendada do Claude Code (domingo à noite, sessão nova; o e-mail e o texto do mentor ficam no prompt da
+  tarefa, nunca neste repositório, que é público). Concursos: Embu (06/12) e depois Câmara dos Deputados
+  (Cebraspe, Engenheiro · Elétrica, 17/01/2027, `camara-2027`); Transpetro e Fundação Florestal saíram.
 - **Rede do container**: o proxy bloqueia cdnjs, pciconcursos.com.br e github.io. A rotina do radar só funciona
   depois de liberar `www.pciconcursos.com.br` nas configurações de rede do ambiente.
 
