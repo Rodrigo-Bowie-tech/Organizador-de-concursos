@@ -468,7 +468,9 @@ seed sozinho.
   PDF (`npm run relatorio`, números + análise do mentor em `--analise`) enviado por e-mail toda semana por uma
   tarefa agendada do Claude Code (domingo à noite, sessão nova; o e-mail e o texto do mentor ficam no prompt da
   tarefa, nunca neste repositório, que é público). Concursos: Embu (06/12) e depois Câmara dos Deputados
-  (Cebraspe, Engenheiro · Elétrica, 17/01/2027, `camara-2027`); Transpetro e Fundação Florestal saíram.
+  (Cebraspe, Engenheiro · Elétrica, 17/01/2027, `camara-2027`, 14 disciplinas `camara-*` com os tópicos do
+  Cargo 7; itens estimados em 120 específicos + 60 básicos até conferir o quadro de provas, discursiva de 3 questões
+  de 20 pontos); Transpetro e Fundação Florestal saíram.
 - **Rede do container**: o proxy bloqueia cdnjs, pciconcursos.com.br e github.io. A rotina do radar só funciona
   depois de liberar `www.pciconcursos.com.br` nas configurações de rede do ambiente.
 
