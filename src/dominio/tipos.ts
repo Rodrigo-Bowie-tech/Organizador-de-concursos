@@ -344,6 +344,8 @@ export interface BlocoPlanejado {
   motivo: 'teoria' | 'revisao' | 'revisao_atrasada' | 'questoes' | 'simulado' | 'gestao' | 'rotina';
   /** Pausa da rotina: o nome da atividade ("Música"). */
   atividade?: string;
+  /** Nome dado ao bloco (ex.: uma revisão preparada fora do app); aparece no lugar do nome do assunto. */
+  titulo?: string;
   /** Movido por você: replanejar não mexe nele. */
   fixo?: boolean;
   /** Bloco de revisão que junta vários tópicos (cerca de 20 min cada); o primeiro fica em `topicoId` se for só um. */

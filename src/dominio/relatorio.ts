@@ -175,7 +175,7 @@ export function relatorioDaSemana(e: EntradaRelatorio): RelatorioSemana {
         dia: b.dia,
         inicio: b.inicio,
         fim: b.fim,
-        assunto: b.motivo === 'simulado' ? 'Simulado' : d?.nome ?? (b.tipo === 'revisao' ? 'Revisões' : 'Estudo'),
+        assunto: b.titulo || (b.motivo === 'simulado' ? 'Simulado' : d?.nome ?? (b.tipo === 'revisao' ? 'Revisões' : 'Estudo')),
         topico: topicoDe(b.topicoId)?.titulo ?? (revisoes.length ? revisoes.join(' · ') : b.motivo === 'simulado' ? nomeConc.get(b.concursoId ?? '') ?? '' : 'Disciplina inteira'),
         tipo: b.motivo === 'revisao_atrasada' ? 'Revisão atrasada' : b.motivo,
         status: b.status,

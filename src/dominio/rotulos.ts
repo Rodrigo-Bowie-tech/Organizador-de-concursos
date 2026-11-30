@@ -40,7 +40,8 @@ export const CORES_DISCIPLINA = [
 ];
 
 /** Nome do bloco no calendário: a disciplina; sem disciplina, "Simulado", "Revisões" ou "Estudo". */
-export function nomeDoBloco(b: { tipo: BlocoPlanejado['tipo']; disciplinaId: string | null; atividade?: string }, disciplina?: { nome: string }): string {
+export function nomeDoBloco(b: { tipo: BlocoPlanejado['tipo']; disciplinaId: string | null; atividade?: string; titulo?: string }, disciplina?: { nome: string }): string {
+  if (b.titulo) return b.titulo;
   if (b.tipo === 'gestao') return 'Gestão dos concursos';
   if (b.tipo === 'rotina') return b.atividade || 'Pausa';
   if (disciplina) return disciplina.nome;

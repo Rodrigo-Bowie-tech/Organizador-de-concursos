@@ -181,6 +181,7 @@ Limites: **5.000 documentos** no total e 256 KiB por documento. Por isso os regi
 | `radar_filtros/<id>` | FiltroRadar (áreas, UFs, bancas, salário mínimo; o `padrao` vem do seed) |
 | `estado/radar` | `{ vistoAte }`: oportunidades coletadas depois disso são "novas" (alerta na Home) |
 | `plano/<semana>` (fixos) | simulados marcados no cronograma: `tipo`/`motivo` `simulado`, sem disciplina, `fixo: true` |
+| `plano/<semana>` (com título) | bloco com `titulo` (ex.: revisão preparada pelo Claude, `tipo`/`motivo` `revisao` com os tópicos em `revisoes`): o título aparece no lugar do assunto |
 | `plano/<semana>` (gestão) | gestão semanal: `tipo`/`motivo` `gestao`, sem disciplina; `tarefas` marcadas (com alguma marcada, `fixo: true`) |
 | `estado/vales` | `{ itens: { <id>: UsoVale } }`: vales usados (número do vale, atividade, minutos, início, fim antecipado) |
 | `estado/backup` | `{ ultimoEm }`: último backup exportado (lembrete na Home depois de 30 dias, com ≥ 10 sessões) |
