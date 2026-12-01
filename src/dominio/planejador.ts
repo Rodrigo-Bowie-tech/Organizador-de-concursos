@@ -826,11 +826,19 @@ export function acomodarNaRotina(blocos: BlocoPlanejado[], d: Disponibilidade, a
  * mesma ordem. Ninguém é tirado nem posto: os horários são os dos blocos de hoje em diante e, para os
  * que sobram no fim, os próximos horários de estudo livres da disponibilidade depois do último bloco
  * (que podem cair depois da prova). Pausas da rotina, simulados, gestão e blocos marcados não andam;
- * os de `exceto` (o ligado à sessão em andamento) também não. Devolve os blocos que mudaram.
+ * os de `exceto` (o ligado à sessão em andamento) também não, nem os de um concurso cuja prova (em
+ * `provas`) já passou: ficam onde estão, sem empurrar os dos outros concursos. Devolve os que mudaram.
  */
-export function adiarNaoFeitos(blocos: BlocoPlanejado[], d: Disponibilidade, hoje: DiaISO, exceto: Set<Id> = new Set()): BlocoPlanejado[] {
+export function adiarNaoFeitos(
+  blocos: BlocoPlanejado[],
+  d: Disponibilidade,
+  hoje: DiaISO,
+  exceto: Set<Id> = new Set(),
+  provas: Map<Id, DiaISO | null> = new Map(),
+): BlocoPlanejado[] {
   const ordem = (a: BlocoPlanejado, b: BlocoPlanejado) => `${a.dia}${a.inicio}`.localeCompare(`${b.dia}${b.inicio}`);
-  const movel = (b: BlocoPlanejado) => b.status === 'planejado' && blocoDeEstudo(b) && !exceto.has(b.id);
+  const provaPassou = (b: BlocoPlanejado) => Boolean(b.concursoId && (provas.get(b.concursoId) ?? hoje) < hoje);
+  const movel = (b: BlocoPlanejado) => b.status === 'planejado' && blocoDeEstudo(b) && !exceto.has(b.id) && !provaPassou(b);
   const atrasados = blocos.filter((b) => movel(b) && b.dia < hoje).sort(ordem);
   if (!atrasados.length) return [];
   const seguintes = blocos.filter((b) => movel(b) && b.dia >= hoje).sort(ordem);

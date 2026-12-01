@@ -169,7 +169,7 @@ const d = repo.atual;
 const semana = args.get('semana') || somarDias(inicioDaSemana(diaSP(agora)), -7);
 // Com o plano mantido, o app passa os não feitos para a frente na primeira abertura de amanhã: o plano
 // da semana seguinte já sai assim, igual ao que o app vai mostrar.
-const adiados = d.config.planoMantido ? adiarNaoFeitos(d.blocos, d.disponibilidade, somarDias(diaSP(agora), 1), new Set(d.ativa?.blocoId ? [d.ativa.blocoId] : [])) : [];
+const adiados = d.config.planoMantido ? adiarNaoFeitos(d.blocos, d.disponibilidade, somarDias(diaSP(agora), 1), new Set(d.ativa?.blocoId ? [d.ativa.blocoId] : []), new Map(d.concursos.map((c) => [c.id, c.dataProva] as const))) : [];
 const blocosAFrente = d.blocos.map((b) => adiados.find((x) => x.id === b.id) ?? b);
 const r = relatorioDaSemana({ ...d, semana, agora, config: d.config, blocosAFrente });
 

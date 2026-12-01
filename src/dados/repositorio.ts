@@ -954,7 +954,8 @@ export class Repositorio {
       return true;
     }
     const ligado = this.dados.ativa?.blocoId;
-    const adiados = adiarNaoFeitos(this.dados.blocos, this.dados.disponibilidade, hoje, new Set(ligado ? [ligado] : []));
+    const provas = new Map(this.dados.concursos.map((c) => [c.id, c.dataProva] as const));
+    const adiados = adiarNaoFeitos(this.dados.blocos, this.dados.disponibilidade, hoje, new Set(ligado ? [ligado] : []), provas);
     if (adiados.length) await this.substituirFuturos(adiados, adiados);
     await this.store.definir('estado/planejamento', { ultimoReplanejamento: hoje });
     return true;

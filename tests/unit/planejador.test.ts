@@ -178,6 +178,15 @@ describe('plano mantido: o não feito passa para o dia seguinte', () => {
     expect(adiarNaoFeitos(blocos, d, '2026-11-25')).toEqual([]);
     expect(adiarNaoFeitos(blocos, d, '2026-11-26', new Set(['rl', 'pt']))).toEqual([]);
   });
+
+  it('blocos de um concurso cuja prova já passou não andam nem empurram os dos outros', () => {
+    const embu = (id: string, dia: string, inicio: string, fim: string) => b(id, dia, inicio, fim, { concursoId: 'embu' });
+    const camara = (id: string, dia: string, inicio: string, fim: string) => b(id, dia, inicio, fim, { concursoId: 'camara' });
+    const blocos = [embu('e1', '2026-12-05', '09:00', '10:00'), camara('c1', '2026-12-06', '09:00', '10:00'), camara('c2', '2026-12-07', '09:00', '10:00')];
+    const provas = new Map([['embu', '2026-12-06'], ['camara', '2027-01-17']]);
+    // 07/12: a prova de Embu foi em 06/12; o bloco de Embu fica no passado e o da Câmara de 06/12 vem para 07/12.
+    expect(adiarNaoFeitos(blocos, d, '2026-12-07', new Set(), provas).map((x) => `${x.id} ${x.dia} ${x.inicio}`)).toEqual(['c1 2026-12-07 09:00', 'c2 2026-12-07 10:00']);
+  });
 });
 
 describe('prioridade (5.1)', () => {
