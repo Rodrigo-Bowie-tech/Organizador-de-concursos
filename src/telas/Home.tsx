@@ -91,6 +91,11 @@ function CartaoVales() {
             ))}
           </p>
         ) : null}
+        {estado.saldos.some((s) => s.saldo < 0) && (
+          <p className="text-sm font-bold text-alerta">
+            Devendo: {estado.saldos.filter((s) => s.saldo < 0).map((s) => `${s.atividade} (${-s.saldo})`).join(', ')}
+          </p>
+        )}
         <ProximoVale estado={estado} />
       </div>
     </Cartao>

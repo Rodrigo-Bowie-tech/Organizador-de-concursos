@@ -298,7 +298,11 @@ seed sozinho.
     `desde`) ganha-se um vale da próxima atividade da lista (padrão: 2 h → 1 h de Música, depois 1 h de
     Exercícios físicos), sem recomeçar a cada dia. Vales ficam guardados; "Usar vale" grava um `UsoVale` em
     `estado/vales` (`itens`) e abre a contagem de `minutos` (bipe no fim com a tela aberta); dá para terminar
-    antes ou desfazer. O card "Rotina do dia" saiu da Disponibilidade (o `rotina` do planejador continua no
+    antes ou desfazer. Desde 01/12 (a pedido do usuário: "usar antes do previsto, como numa aula de música"), o
+    saldo é por atividade (ganhos − usados, cada uso consome o vale ganho mais antigo da atividade) e pode ficar
+    negativo: "Usar adiantado" sem vale guardado e "Já usei" (registra um uso que já aconteceu, com dia, início e
+    duração, sem contagem); `UsoVale.adiantado` marca o uso feito antes de ganhar e a tela mostra quanto estudo
+    falta para quitar (`quitaEmSeg`). O card "Rotina do dia" saiu da Disponibilidade (o `rotina` do planejador continua no
     código, desligado no Embu);
   - **plano mantido** (`config.planoMantido`, 25/11, a pedido do usuário: "o que não for feito no dia deve ser
     posto no dia seguinte, ajustando os demais, sem retirar nem pôr blocos, a não ser que eu peça"): nenhuma

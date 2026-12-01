@@ -210,13 +210,15 @@ export interface ConfigVales {
 /** Um vale usado, em `estado/vales` (`itens`). */
 export interface UsoVale {
   id: Id;
-  /** O número do vale (ordem desde o começo da contagem). */
-  numero: number;
+  /** O número do vale ganho que foi usado; `null` quando usado antes de ganhar ou registrado depois. */
+  numero: number | null;
   atividade: string;
   minutos: number;
   inicio: string;
-  /** Terminado antes da hora; `null` = a contagem vai até o fim. */
+  /** Terminado antes da hora (ou registrado depois de feito); `null` = a contagem vai até o fim. */
   fim: string | null;
+  /** Usado antes de ganhar: o saldo da atividade ficou negativo. */
+  adiantado?: boolean;
 }
 
 // ------------------------------------------------- Fases seguintes (tipos já definidos)

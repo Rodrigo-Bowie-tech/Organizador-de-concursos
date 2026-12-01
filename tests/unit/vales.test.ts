@@ -49,4 +49,22 @@ describe('vales de descanso', () => {
     expect(estadoDosVales(cfg, sessoes, null, [{ ...uso, fim: '2026-11-27T17:30:00Z' }], new Date('2026-11-27T17:40:00Z')).emUso).toBeNull();
     expect(estadoDosVales(null, sessoes, null, [], new Date()).proximo).toBeNull();
   });
+
+  it('usar antes de ganhar deixa o saldo da atividade negativo, e os próximos vales dela quitam', () => {
+    // 1 h de estudo: nenhum vale ainda. Música usada adiantada (aula de música).
+    const sessoes = [sessao('a', '2026-11-27T12:00:00Z', '2026-11-27T13:00:00Z')];
+    const aula: UsoVale = { id: 'u', numero: null, atividade: 'Música', minutos: 60, inicio: '2026-11-27T20:00:00Z', fim: '2026-11-27T21:00:00Z', adiantado: true };
+    const e = estadoDosVales(cfg, sessoes, null, [aula], new Date('2026-11-27T22:00:00Z'));
+    expect(e.saldos.map((s) => `${s.atividade} ${s.saldo}`)).toEqual(['Música -1', 'Exercícios físicos 0']);
+    expect(e.saldos[0].quitaEmSeg).toBe(3600); // falta 1 h para o 1º vale, que é de Música
+    expect(e.emUso).toBeNull(); // registrada depois de feita: sem contagem
+    // Depois de 2 h de estudo a Música está quitada e nada fica disponível; com mais 2 h, Exercícios.
+    const mais = [...sessoes, sessao('b', '2026-11-28T12:00:00Z', '2026-11-28T16:00:00Z')];
+    const e2 = estadoDosVales(cfg, mais, null, [aula], new Date('2026-11-28T17:00:00Z'));
+    expect(e2.saldos.map((s) => s.saldo)).toEqual([0, 1]);
+    expect(e2.disponiveis.map((v) => v.atividade)).toEqual(['Exercícios físicos']);
+    // Duas Músicas adiantadas: a segunda só quita no 3º vale (Música, Exercícios, Música).
+    const duas = [aula, { ...aula, id: 'u2', inicio: '2026-11-27T21:00:00Z' }];
+    expect(estadoDosVales(cfg, sessoes, null, duas, new Date('2026-11-27T22:00:00Z')).saldos[0]).toMatchObject({ saldo: -2, quitaEmSeg: 5 * 3600 });
+  });
 });

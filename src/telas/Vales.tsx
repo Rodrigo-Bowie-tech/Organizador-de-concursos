@@ -1,10 +1,10 @@
 import { Dumbbell, Music, Plus, Ticket, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Botao, BotaoIcone, CabecalhoTela, Campo, Cartao, Entrada, Selecao } from '../componentes/ui';
-import { formatarData, formatarDuracao, formatarHora } from '../dominio/datas';
+import { Botao, BotaoIcone, CabecalhoTela, Campo, Cartao, Entrada, Modal, Selecao, useAoAbrir } from '../componentes/ui';
+import { diaSP, formatarData, formatarDuracao, formatarHora, instanteSP } from '../dominio/datas';
 import type { ConfigVales } from '../dominio/tipos';
 import { estadoDosVales, VALES_PADRAO } from '../dominio/vales';
-import type { EstadoVales } from '../dominio/vales';
+import type { EstadoVales, SaldoVale } from '../dominio/vales';
 import { useApp } from '../estado';
 import { tocarAlerta } from '../plataforma';
 
@@ -57,6 +57,78 @@ export function ProximoVale({ estado }: { estado: EstadoVales }) {
       </div>
       <p className="text-sm text-suave">Faltam {formatarDuracao(p.faltaSeg)} de estudo.</p>
     </div>
+  );
+}
+
+/** Quantos vales a atividade tem: guardados, nenhum ou devendo (usados antes de ganhar). */
+function textoDoSaldo(s: SaldoVale): string {
+  if (s.saldo > 0) return s.saldo === 1 ? '1 guardado' : `${s.saldo} guardados`;
+  if (s.saldo === 0) return 'nenhum guardado';
+  return `devendo ${-s.saldo}`;
+}
+
+/** Registrar um vale que já foi usado (uma aula de música, um treino): dia, início e duração. */
+function ModalJaUsei({ saldo, aoFechar }: { saldo: SaldoVale | null; aoFechar: () => void }) {
+  const { repo, executar } = useApp();
+  const [dia, setDia] = useState('');
+  const [hora, setHora] = useState('');
+  const [minutos, setMinutos] = useState(60);
+  useAoAbrir(
+    Boolean(saldo),
+    () => {
+      const m = saldo?.minutos ?? 60;
+      const inicio = Date.now() - m * 60_000;
+      setDia(diaSP(inicio));
+      setHora(formatarHora(inicio));
+      setMinutos(m);
+    },
+    saldo?.atividade,
+  );
+  if (!saldo) return null;
+  const hoje = diaSP(Date.now());
+  const fica = saldo.saldo - 1;
+  return (
+    <Modal aberto aoFechar={aoFechar} titulo={`Registrar ${saldo.atividade} já feita`}>
+      <form
+        className="grid grid-cols-1 gap-3"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const ok = await executar(
+            () => repo.usarVale({ atividade: saldo.atividade, minutos, inicio: instanteSP(dia, hora).toISOString(), jaFeito: true }),
+            `${saldo.atividade}: vale registrado.`,
+          );
+          if (ok) aoFechar();
+        }}
+      >
+        <p className="text-sm text-suave">
+          Para quando a atividade aconteceu fora da contagem (uma aula, um treino). O vale é descontado do saldo
+          {fica < 0 ? `, que fica em ${fica}: os próximos vales de ${saldo.atividade} quitam a diferença.` : '.'}
+        </p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Campo rotulo="Dia">{(id) => <Entrada id={id} type="date" max={hoje} required value={dia} onChange={(e) => setDia(e.target.value)} />}</Campo>
+          <Campo rotulo="Começou às">{(id) => <Entrada id={id} type="time" required value={hora} onChange={(e) => setHora(e.target.value)} />}</Campo>
+          <Campo rotulo="Duração">
+            {(id) => (
+              <Selecao id={id} value={minutos} onChange={(e) => setMinutos(Number(e.target.value))}>
+                {[15, 20, 30, 45, 60, 90, 120, 180].map((m) => (
+                  <option key={m} value={m}>
+                    {formatarDuracao(m * 60)}
+                  </option>
+                ))}
+              </Selecao>
+            )}
+          </Campo>
+        </div>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Botao type="button" variante="secundario" onClick={aoFechar}>
+            Cancelar
+          </Botao>
+          <Botao type="submit" disabled={!dia || !hora}>
+            Registrar
+          </Botao>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -141,6 +213,7 @@ export function Vales() {
   const { dados, repo, executar } = useApp();
   const estado = useVales();
   const cfg = dados.config.vales ?? null;
+  const [jaUsei, setJaUsei] = useState<SaldoVale | null>(null);
   // Bipe quando a contagem de um vale chega ao fim com a tela aberta.
   const emUsoAntes = useRef<string | null>(null);
   useEffect(() => {
@@ -199,29 +272,55 @@ export function Vales() {
             </Cartao>
           )}
 
-          <Cartao titulo={`Vales disponíveis (${estado.disponiveis.length})`}>
-            {estado.disponiveis.length === 0 ? (
-              <p className="text-suave">Nenhum vale guardado. Estude para ganhar o próximo.</p>
-            ) : (
-              <ul className="grid grid-cols-1 gap-2">
-                {estado.disponiveis.map((v) => (
-                  <li key={v.numero} className="flex flex-wrap items-center gap-3 rounded-lg bg-superficie-2 px-3 py-2">
-                    <IconeVale nome={v.atividade} />
-                    <span className="min-w-0 flex-1 basis-40">
-                      <span className="block font-bold">
-                        {v.atividade} · {formatarDuracao(v.minutos * 60)}
+          <Cartao titulo="Seus vales">
+            <ul className="grid grid-cols-1 gap-2">
+              {estado.saldos.map((sv) => {
+                const guardado = estado.disponiveis.find((v) => v.atividade === sv.atividade);
+                return (
+                  <li key={sv.atividade} className="flex flex-wrap items-center gap-3 rounded-lg bg-superficie-2 px-3 py-2">
+                    <IconeVale nome={sv.atividade} />
+                    <span className="min-w-0 flex-1 basis-44">
+                      <span className="flex flex-wrap items-center gap-2 font-bold">
+                        {sv.atividade} · {formatarDuracao(sv.minutos * 60)}
+                        <span
+                          className={
+                            sv.saldo > 0
+                              ? 'rounded-full bg-verde-suave px-2 text-xs text-verde-forte'
+                              : sv.saldo < 0
+                                ? 'rounded-full bg-alerta/15 px-2 text-xs text-alerta'
+                                : 'rounded-full bg-superficie px-2 text-xs text-suave'
+                          }
+                        >
+                          {textoDoSaldo(sv)}
+                        </span>
                       </span>
-                      <span className="block text-sm text-suave">
-                        Ganho em {formatarData(new Date(v.ganhoEm))} às {formatarHora(v.ganhoEm)}
-                      </span>
+                      {sv.saldo < 0 && sv.quitaEmSeg !== null && (
+                        <span className="block text-sm text-suave">Quita com mais {formatarDuracao(sv.quitaEmSeg)} de estudo.</span>
+                      )}
+                      {sv.saldo === 0 && <span className="block text-sm text-suave">Dá para usar antes de ganhar: o saldo fica negativo.</span>}
                     </span>
-                    <Botao tamanho="pequeno" disabled={Boolean(estado.emUso)} onClick={() => void executar(() => repo.usarVale(v), `Bom proveito: ${v.atividade}.`)}>
-                      Usar vale
-                    </Botao>
+                    <span className="flex flex-wrap gap-2">
+                      <Botao
+                        tamanho="pequeno"
+                        variante={guardado ? 'primario' : 'secundario'}
+                        disabled={Boolean(estado.emUso)}
+                        onClick={() =>
+                          void executar(
+                            () => repo.usarVale({ atividade: sv.atividade, minutos: sv.minutos, numero: guardado?.numero ?? null }),
+                            guardado ? `Bom proveito: ${sv.atividade}.` : `${sv.atividade} adiantada: o saldo fica em ${sv.saldo - 1}.`,
+                          )
+                        }
+                      >
+                        {guardado ? 'Usar agora' : 'Usar adiantado'}
+                      </Botao>
+                      <Botao tamanho="pequeno" variante="fantasma" onClick={() => setJaUsei(sv)}>
+                        Já usei
+                      </Botao>
+                    </span>
                   </li>
-                ))}
-              </ul>
-            )}
+                );
+              })}
+            </ul>
           </Cartao>
 
           <Cartao>
@@ -243,6 +342,7 @@ export function Vales() {
                     <li key={u.id} className="flex flex-wrap items-center gap-2">
                       <IconeVale nome={u.atividade} size={15} />
                       <span className="font-bold">{u.atividade}</span>
+                      {u.adiantado && <span className="rounded-full bg-alerta/15 px-2 text-xs font-bold text-alerta">antes de ganhar</span>}
                       <span className="numeros text-suave">
                         {formatarData(new Date(u.inicio))} · {formatarHora(u.inicio)}–{formatarHora(fim)}
                       </span>
@@ -255,6 +355,7 @@ export function Vales() {
         </div>
         <Configurar cfg={cfg} />
       </div>
+      <ModalJaUsei saldo={jaUsei} aoFechar={() => setJaUsei(null)} />
     </>
   );
 }

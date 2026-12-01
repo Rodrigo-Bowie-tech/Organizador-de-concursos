@@ -30,6 +30,7 @@ import type { ItensPorUf } from '../radar/radar';
 import { chavePar, topicosDaImportacao } from '../dominio/edital';
 import { capacidadeParaPlano, capacidadeReal } from '../dominio/adaptacao';
 import { revisarErro, todasAsQuestoes } from '../dominio/desempenho';
+import { estadoDosVales } from '../dominio/vales';
 import { chanceDeErro, diagnosticoPorAssunto, relevanciaPorTopico } from '../dominio/diagnostico';
 import { acertoRecente, acomodarNaRotina, adiarNaoFeitos, blocoDeEstudo, blocosDaSessao, blocosDoAssuntoDaSessao, DISPONIBILIDADE_VAZIA, gerarPlano, horarioLivre, minutos } from '../dominio/planejador';
 import type { DisciplinaImportada } from '../dominio/edital';
@@ -1480,10 +1481,28 @@ export class Repositorio {
 
   // ---------------------------------------------------------------- vales
 
-  /** Usa um vale ganho: a contagem de `minutos` começa agora. */
-  async usarVale(v: Pick<UsoVale, 'numero' | 'atividade' | 'minutos'>): Promise<Id> {
-    if (this.dados.usosVales.some((u) => u.numero === v.numero)) throw falha('vale_usado', 'Esse vale já foi usado.');
-    const uso: UsoVale = { id: novoId(), numero: v.numero, atividade: v.atividade, minutos: v.minutos, inicio: this.relogio().toISOString(), fim: null };
+  /**
+   * Usa um vale da atividade: a contagem de `minutos` começa agora. Sem vale guardado, é usado
+   * antes de ganhar (o saldo fica negativo e os próximos vales da atividade quitam). Com `jaFeito`,
+   * só registra um uso que já aconteceu (desde `inicio`), sem contagem.
+   */
+  async usarVale(v: { atividade: string; minutos: number; numero?: number | null; inicio?: string; jaFeito?: boolean }): Promise<Id> {
+    const agora = this.relogio();
+    if (v.numero != null && this.dados.usosVales.some((u) => u.numero === v.numero)) throw falha('vale_usado', 'Esse vale já foi usado.');
+    const estado = estadoDosVales(this.dados.config.vales, this.dados.sessoes, this.dados.ativa, this.dados.usosVales, agora);
+    if (!v.jaFeito && estado.emUso) throw falha('vale_em_uso', `Já há um vale em uso (${estado.emUso.atividade}). Termine esse antes.`);
+    const inicio = v.inicio ?? agora.toISOString();
+    if (v.jaFeito && Date.parse(inicio) > agora.getTime()) throw falha('horario_invalido', 'O horário de início ainda não chegou. Para um vale de agora, use "Usar agora".');
+    const saldo = estado.saldos.find((s) => s.atividade === v.atividade.trim())?.saldo ?? 0;
+    const uso: UsoVale = {
+      id: novoId(),
+      numero: v.numero ?? null,
+      atividade: v.atividade.trim(),
+      minutos: v.minutos,
+      inicio,
+      fim: v.jaFeito ? new Date(Date.parse(inicio) + v.minutos * 60_000).toISOString() : null,
+      ...(saldo <= 0 ? { adiantado: true } : {}),
+    };
     const itens = { [uso.id]: uso } as unknown as Json;
     if (this.col('estado').has('vales')) await this.store.mesclar('estado/vales', { itens });
     else await this.store.definir('estado/vales', { itens });
