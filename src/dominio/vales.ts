@@ -18,6 +18,17 @@ export const VALES_PADRAO: Omit<ConfigVales, 'desde'> = {
   ],
 };
 
+/**
+ * Itens do treino de uma atividade (05/12/2026, a pedido do usuário: o vale de exercícios com os testes
+ * do TAF da PRF): um por linha, sem linhas vazias nem marcadores ("-", "•", "1.") no começo.
+ */
+export function itensDoTreino(treino: string | null | undefined): string[] {
+  return (treino ?? '')
+    .split('\n')
+    .map((l) => l.trim().replace(/^(?:[-–—•*·]|\d+[.)])\s*/, '').trim())
+    .filter(Boolean);
+}
+
 export interface Vale {
   /** Ordem do vale desde o começo da contagem (0, 1, 2…): define a atividade. */
   numero: number;

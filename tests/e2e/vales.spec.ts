@@ -5,7 +5,14 @@ import { menu, preparar } from './apoio';
 // Contando desde 25/09: a sessão do BANCO (25/09, 9h–12h) vale 3 h = 1 vale de Música e metade do próximo.
 const VALES = {
   'config/geral': {
-    vales: { estudoMin: 120, desde: '2026-09-25T03:00:00.000Z', atividades: [{ nome: 'Música', minutos: 60 }, { nome: 'Exercícios físicos', minutos: 60 }] },
+    vales: {
+      estudoMin: 120,
+      desde: '2026-09-25T03:00:00.000Z',
+      atividades: [
+        { nome: 'Música', minutos: 60 },
+        { nome: 'Exercícios físicos', minutos: 60, treino: 'Aquecimento: 8 min\n- Barra fixa: 4 séries\nCorrida de 12 minutos' },
+      ],
+    },
   },
 };
 
@@ -46,4 +53,13 @@ test('vales: ganhos com horas de estudo, na Home e na tela, usar, desfazer, adia
   await exercicios.getByRole('button', { name: 'Usar adiantado' }).click();
   await expect(exercicios.getByText('devendo 2')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Vale em uso' })).toBeVisible();
+
+  // O treino da atividade aparece no vale em uso e, recolhido, na lista.
+  await expect(page.getByRole('heading', { name: 'Treino' })).toBeVisible();
+  await expect(page.getByText('Barra fixa: 4 séries').first()).toBeVisible();
+  await exercicios.getByText('Treino (3 itens)').click();
+  await expect(exercicios.getByText('Corrida de 12 minutos')).toBeVisible();
+  await expect(musica.getByText(/^Treino/)).toHaveCount(0);
+  const r2 = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(r2.violations.map((v) => v.id)).toEqual([]);
 });

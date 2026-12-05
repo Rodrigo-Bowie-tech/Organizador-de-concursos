@@ -1,9 +1,9 @@
 import { Dumbbell, Music, Plus, Ticket, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Botao, BotaoIcone, CabecalhoTela, Campo, Cartao, Entrada, Modal, Selecao, useAoAbrir } from '../componentes/ui';
+import { AreaTexto, Botao, BotaoIcone, CabecalhoTela, Campo, Cartao, Entrada, Modal, Selecao, useAoAbrir } from '../componentes/ui';
 import { diaSP, formatarData, formatarDuracao, formatarHora, instanteSP } from '../dominio/datas';
 import type { ConfigVales } from '../dominio/tipos';
-import { estadoDosVales, VALES_PADRAO } from '../dominio/vales';
+import { estadoDosVales, itensDoTreino, VALES_PADRAO } from '../dominio/vales';
 import type { EstadoVales, SaldoVale } from '../dominio/vales';
 import { useApp } from '../estado';
 import { tocarAlerta } from '../plataforma';
@@ -57,6 +57,17 @@ export function ProximoVale({ estado }: { estado: EstadoVales }) {
       </div>
       <p className="text-sm text-suave">Faltam {formatarDuracao(p.faltaSeg)} de estudo.</p>
     </div>
+  );
+}
+
+/** O treino (roteiro) de uma atividade, um item por linha. */
+function ListaTreino({ itens, className }: { itens: string[]; className?: string }) {
+  return (
+    <ol className={`grid list-decimal grid-cols-1 gap-1 pl-5 text-sm ${className ?? ''}`}>
+      {itens.map((t, i) => (
+        <li key={i}>{t}</li>
+      ))}
+    </ol>
   );
 }
 
@@ -180,6 +191,13 @@ function Configurar({ cfg }: { cfg: ConfigVales }) {
               <BotaoIcone rotulo={`Remover o vale ${i + 1}`} onClick={() => mudar(rascunho.atividades.filter((_, k) => k !== i))}>
                 <Trash2 size={16} />
               </BotaoIcone>
+              <AreaTexto
+                aria-label={`Vale ${i + 1}: treino (um item por linha)`}
+                className="min-h-20 basis-full text-sm"
+                placeholder="Treino ou roteiro (opcional), um item por linha"
+                value={a.treino ?? ''}
+                onChange={(e) => mudar(rascunho.atividades.map((x, k) => (k === i ? { ...x, treino: e.target.value } : x)))}
+              />
             </li>
           ))}
         </ol>
@@ -192,7 +210,14 @@ function Configurar({ cfg }: { cfg: ConfigVales }) {
             disabled={!valido}
             onClick={() =>
               void executar(
-                () => repo.salvarConfig({ ...dados.config, vales: { ...rascunho, atividades: rascunho.atividades.map((a) => ({ nome: a.nome.trim(), minutos: a.minutos })) } }),
+                () =>
+                  repo.salvarConfig({
+                    ...dados.config,
+                    vales: {
+                      ...rascunho,
+                      atividades: rascunho.atividades.map((a) => ({ nome: a.nome.trim(), minutos: a.minutos, ...(a.treino?.trim() ? { treino: a.treino.trim() } : {}) })),
+                    },
+                  }),
                 'Vales atualizados.',
               )
             }
@@ -240,6 +265,8 @@ export function Vales() {
   }
 
   const ordem = cfg.atividades.map((a) => a.nome).join(', depois ');
+  const treinoDe = (atividade: string) => itensDoTreino(cfg.atividades.find((a) => a.nome.trim() === atividade.trim())?.treino);
+  const treinoEmUso = estado.emUso ? treinoDe(estado.emUso.atividade) : [];
   return (
     <>
       <CabecalhoTela
@@ -260,6 +287,12 @@ export function Vales() {
                 <p className="text-sm text-suave">
                   Começou às {formatarHora(estado.emUso.inicio)}; termina às {formatarHora(Date.parse(estado.emUso.inicio) + estado.emUso.minutos * 60_000)}.
                 </p>
+                {treinoEmUso.length > 0 && (
+                  <div className="grid grid-cols-1 gap-1.5">
+                    <h3 className="font-bold">Treino</h3>
+                    <ListaTreino itens={treinoEmUso} />
+                  </div>
+                )}
                 <div className="flex flex-wrap gap-2">
                   <Botao variante="secundario" onClick={() => void executar(() => repo.terminarVale(estado.emUso!.id), 'Vale terminado.')}>
                     Terminar agora
@@ -276,6 +309,7 @@ export function Vales() {
             <ul className="grid grid-cols-1 gap-2">
               {estado.saldos.map((sv) => {
                 const guardado = estado.disponiveis.find((v) => v.atividade === sv.atividade);
+                const treino = treinoDe(sv.atividade);
                 return (
                   <li key={sv.atividade} className="flex flex-wrap items-center gap-3 rounded-lg bg-superficie-2 px-3 py-2">
                     <IconeVale nome={sv.atividade} />
@@ -317,6 +351,14 @@ export function Vales() {
                         Já usei
                       </Botao>
                     </span>
+                    {treino.length > 0 && (
+                      <details className="basis-full">
+                        <summary className="cursor-pointer text-sm font-bold">
+                          Treino ({treino.length} {treino.length === 1 ? 'item' : 'itens'})
+                        </summary>
+                        <ListaTreino itens={treino} className="mt-1.5" />
+                      </details>
+                    )}
                   </li>
                 );
               })}
