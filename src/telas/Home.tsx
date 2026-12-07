@@ -2,6 +2,7 @@ import { CalendarClock, CalendarDays, Check, ClipboardList, Flame, Play, Radar, 
 import { useMemo, useState } from 'react';
 import { AvisosPlano } from '../componentes/AvisosPlano';
 import { CartaoFimDaTeoria } from '../componentes/FimDaTeoria';
+import { CartaoObjetivo } from '../componentes/Objetivo';
 import { ModalGestao } from '../componentes/Gestao';
 import { Botao, CabecalhoTela, Cartao, Etiqueta, Progresso, Vazio, cx } from '../componentes/ui';
 import { estadoDaSessao, segundosLiquidos, segundosPorDia } from '../dominio/cronometro';
@@ -231,6 +232,7 @@ export function Home() {
           </button>
         )}
 
+        <CartaoObjetivo hoje={hoje} agora={agora} />
         <AlertaRadar hoje={hoje} />
         {backupAtrasado(dados.ultimoBackup, dados.sessoes.length, agora) && (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-alerta/12 px-4 py-2.5 text-sm font-bold text-alerta">

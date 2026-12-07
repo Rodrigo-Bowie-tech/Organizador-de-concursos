@@ -67,6 +67,14 @@ function grafico(r: RelatorioSemana): string {
   <p class="legenda"><span class="ponto" style="background:#1a9a7f"></span>Estudo líquido <span class="ponto" style="background:#eb6834"></span>Pausado (sessão aberta) <span class="traco"></span>Meta diária</p>`;
 }
 
+function objetivo(r: RelatorioSemana): string {
+  const p = r.objetivo;
+  if (!p) return '';
+  const quando = p.pronto ? 'pronto: agora é manter' : `pronto até ${formatarData(p.objetivo.prontoAte)} (${p.dias >= 0 ? `faltam ${p.dias} dias` : `${-p.dias} dias depois da data`})`;
+  return `<div class="objetivo"><b>Objetivo central: ${esc(p.objetivo.titulo)}</b> <span class="suave">· ${quando} · ${p.cumpridos} de ${p.criterios.length} critérios</span>
+  <ul>${p.criterios.map((c) => `<li>${c.cumprido ? '✔' : '○'} <b>${esc(c.nome)}</b>: ${esc(c.detalhe)}</li>`).join('')}</ul></div>`;
+}
+
 function pagina(r: RelatorioSemana, analise: string): string {
   const titulo = `Fechamento da semana · ${formatarData(r.semana)} a ${formatarData(r.fim)}`;
   const assuntos = r.assuntos
@@ -123,12 +131,15 @@ function pagina(r: RelatorioSemana, analise: string): string {
   .selo { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 800; }
   .selo.sim { background: #e2f3e9; color: #1d5c3a; }
   .selo.nao { background: #fbe6e6; color: #8f2424; }
+  .objetivo { margin-top: 10px; border: 1.5px solid #22b495; border-radius: 8px; padding: 7px 10px; background: #f3fbf8; }
+  .objetivo ul { list-style: none; padding: 0; margin: 4px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; font-size: 9.5pt; }
   .rodape { margin-top: 18px; font-size: 8pt; color: #5b6a65; border-top: 1px solid #dde6e2; padding-top: 6px; }
 </style></head><body>
 <div class="topo">
   <div><h1>${esc(titulo)}</h1><p class="suave">Organizador diário · semana de domingo a sábado</p></div>
   <div class="provas">${r.provas.map((p) => `<div><b>${esc(p.nome)}</b>: ${formatarData(p.dia)} (${p.dias === 0 ? 'hoje' : `faltam ${p.dias} dias`})</div>`).join('')}</div>
 </div>
+${objetivo(r)}
 <div class="kpis">
   <div class="kpi"><b>${horas(r.totalSeg)}</b><span>líquidas de ${horas(r.metaSemanalSeg)} da meta (${pct(r.totalSeg, r.metaSemanalSeg)}) · ${variacao}</span></div>
   <div class="kpi"><b>${r.diasNaMeta} de 7</b><span>dias na meta de ${horas(r.metaDiariaSeg)} · ${r.diasComEstudo} dias com estudo · pausado ${horas(r.pausadoSeg)}</span></div>

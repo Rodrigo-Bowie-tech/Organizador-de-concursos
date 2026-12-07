@@ -197,6 +197,16 @@ export interface Configuracao {
   planoMantido?: boolean;
   /** Vales de descanso ganhos com horas de estudo (tela Vales); ausente ou `null` = desligados. */
   vales?: ConfigVales | null;
+  /** Objetivo central (topo da Home e fechamento semanal); ausente ou `null` = sem objetivo. */
+  objetivo?: ObjetivoCentral | null;
+}
+
+/** O concurso que é o objetivo central, a frase dele e o dia em que você quer estar pronto. */
+export interface ObjetivoCentral {
+  concursoId: Id;
+  /** Ex.: "1º lugar em Engenharia Elétrica no TRF3". */
+  titulo: string;
+  prontoAte: DiaISO;
 }
 
 /** A cada `estudoMin` de estudo, um vale da próxima atividade da lista, contando desde `desde`. */

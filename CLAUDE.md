@@ -81,6 +81,7 @@ src/
     exportacao.ts  planilhas CSV (sessões, questões) e regra do lembrete de backup
     vales.ts       vales de descanso: ganhos a cada N horas de estudo, disponíveis, em uso e o próximo
     relatorio.ts   fechamento semanal: horas por dia × meta, planejado × realizado, questões com a regra de corte
+    objetivo.ts    objetivo central e termômetro de prontidão (teoria, acerto de 30 dias, simulados, discursiva)
   radar/         radar de concursos, sem React (roda também no Node pelo coletor)
     radar.ts       interface FonteConcursos, filtros (área por radical), id estável, junção com o banco
     pci.ts         parser das listagens do PCI Concursos (testado sobre HTML salvo) e leitor de robots.txt
@@ -104,7 +105,8 @@ src/
                  FimDaTeoria (pergunta "terminou a teoria?", ajuste do assunto, cartão da Home),
                  Gestao (lista de tarefas do bloco semanal de gestão),
                  HorasEPausas (Estatísticas: horas estudadas e pausadas no total, por dia e por assunto),
-                 Diagnostico (Estatísticas: quanto estudar por assunto, parte da prova × parte do plano, tópicos)
+                 Diagnostico (Estatísticas: quanto estudar por assunto, parte da prova × parte do plano, tópicos),
+                 Objetivo (cartão do objetivo central no topo da Home e formulário em Configurações)
   plataforma.ts  recursos do claude.ai (IA, arquivos, downloads), wake lock, bipes, localStorage,
                  app instalável (service worker, convite de instalação)
   globais.d.ts   __WEB__ (true só no build do app instalável)
@@ -482,12 +484,24 @@ seed sozinho.
   (Cebraspe, Engenheiro · Elétrica, 17/01/2027, `camara-2027`, 14 disciplinas `camara-*` com os tópicos do
   Cargo 7; itens estimados em 120 específicos + 60 básicos até conferir o quadro de provas, discursiva de 3 questões
   de 20 pontos); Transpetro e Fundação Florestal saíram.
-- **PRF** (05/12/2026, a pedido do usuário, depois da Câmara): concurso `prf-2027` (Policial Rodoviário Federal,
+- **PRF** (05/12/2026, a pedido do usuário, depois da Câmara; em 07/12 saiu do plano, ver "Objetivo central: TRF3"): concurso `prf-2027` (Policial Rodoviário Federal,
   Cebraspe, `status: previsto`, prova estimada em 30/05/2027 até sair o edital), 15 disciplinas `prf-*` com os itens
   da prova de 2021 (Trânsito 30, Português 18, Inglês 8…; Discursiva com peso 8 para uma redação por semana) e 108
   tópicos da base de 2021 com `blocosTeoria` (143 no total). Todos os tópicos ficam `cortado` até a prova da Câmara;
   uma tarefa agendada (17/01/2027, 19h40) devolve os tópicos ao plano e replaneja. Simulação em 05/12: de 18/01 a
   16/05, teoria até meados de maio, Trânsito ~43 h e Português ~22 h.
+- **Objetivo central: TRF3** (07/12/2026, a pedido do usuário: "ficar preparado para ser primeiro colocado de
+  engenharia elétrica num futuro concurso do TRF3; depois de preparado, fazer outros concursos de nível superior em
+  engenharia elétrica enquanto não sai o edital"). `config.objetivo` (`ObjetivoCentral`: concurso, frase, `prontoAte`)
+  fica no topo da Home e no fechamento semanal com o termômetro de prontidão (`dominio/objetivo.ts`, metas em
+  `PRONTIDAO`): todos os tópicos-folha com a teoria concluída (cortados também), acerto de 90% nos últimos 30 dias com
+  10+ questões e 85%+ em cada disciplina (questões de tópicos vinculados de outro concurso contam), os 3 últimos
+  simulados do concurso na meta (nota de corte do concurso, ou 90%) e, se houver disciplina discursiva, 4 sessões dela
+  em 4 semanas. Tudo cumprido = "pronto": manter com revisões e questões e fazer outros concursos. Decisões do usuário:
+  Câmara até 17/01/2027, depois a trilha do TRF3; a PRF sai do plano (a tarefa que a abriria em 17/01 foi desligada);
+  pronto até 30/09/2027. O edital 01/2026 do TRF3 (Vunesp, prova 31/01/2027) não teve engenharia; o último com
+  Engenharia Elétrica foi o de 2023 (Vunesp, 60 questões objetivas + discursiva), base do concurso `trf3-ee` (data =
+  a meta de preparação) até sair o novo edital.
 - **Rede do container**: o proxy bloqueia cdnjs, pciconcursos.com.br e github.io. A rotina do radar só funciona
   depois de liberar `www.pciconcursos.com.br` nas configurações de rede do ambiente.
 

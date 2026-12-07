@@ -1,5 +1,6 @@
 import { Download, FileSpreadsheet, MonitorSmartphone, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { FormularioObjetivo } from '../componentes/Objetivo';
 import { CartaoSincronizacao, useSinc } from '../componentes/Sincronizacao';
 import { Botao, CabecalhoTela, Campo, Cartao, Confirmar, Entrada, Progresso, cx } from '../componentes/ui';
 import type { Backup } from '../dados/repositorio';
@@ -77,6 +78,7 @@ export function Configuracoes() {
     <>
       <CabecalhoTela titulo="Configurações" />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <FormularioObjetivo />
         <Cartao titulo="Metas de horas líquidas">
           <form
             className="grid grid-cols-1 gap-3"

@@ -6,8 +6,9 @@
 import { intervalosAtivos, intervalosDePausa } from './cronometro';
 import { diaSP, instanteSP, somarDias } from './datas';
 import { todasAsQuestoes } from './desempenho';
+import { prontidao, type Prontidao } from './objetivo';
 import { blocoDeEstudo, minutos } from './planejador';
-import type { BlocoPlanejado, Concurso, ConfigVales, Configuracao, DiaISO, Disciplina, Id, RegistroQuestoes, Sessao, Simulado, Topico, UsoVale } from './tipos';
+import type { BlocoPlanejado, Concurso, ConfigVales, Configuracao, DiaISO, Disciplina, Id, ObjetivoCentral, RegistroQuestoes, Sessao, Simulado, Topico, UsoVale } from './tipos';
 import { estadoDosVales } from './vales';
 
 /** Regra de corte por desempenho: ≥ 85% consolidado, 70–84% atenção, < 70% crítico. */
@@ -62,6 +63,8 @@ export interface RelatorioSemana {
   vales: { ganhos: string[]; usados: string[] };
   proximaSemana: BlocoDoRelatorio[];
   provas: { nome: string; dia: DiaISO; dias: number }[];
+  /** Termômetro do objetivo central no dia do relatório, se houver objetivo. */
+  objetivo: Prontidao | null;
 }
 
 export interface EntradaRelatorio {
@@ -74,7 +77,7 @@ export interface EntradaRelatorio {
   disciplinas: Disciplina[];
   concursos: Concurso[];
   simulados: Simulado[];
-  config: Pick<Configuracao, 'metaDiariaMin' | 'metaSemanalMin'> & { vales?: ConfigVales | null };
+  config: Pick<Configuracao, 'metaDiariaMin' | 'metaSemanalMin'> & { vales?: ConfigVales | null; objetivo?: ObjetivoCentral | null };
   usosVales: UsoVale[];
   /** Plano da semana seguinte, se diferente de `blocos` (com os não feitos já passados para a frente). */
   blocosAFrente?: BlocoPlanejado[];
@@ -204,5 +207,17 @@ export function relatorioDaSemana(e: EntradaRelatorio): RelatorioSemana {
       .filter((c) => c.dataProva && c.dataProva >= hoje)
       .map((c) => ({ nome: c.nome, dia: c.dataProva as DiaISO, dias: Math.round((instanteSP(c.dataProva as DiaISO).getTime() - instanteSP(hoje).getTime()) / 86_400_000) }))
       .sort((a, b) => a.dia.localeCompare(b.dia)),
+    objetivo: e.config.objetivo
+      ? prontidao(e.config.objetivo, {
+          concursos: e.concursos,
+          disciplinas: e.disciplinas,
+          sessoes: e.sessoes,
+          ativa: e.ativa,
+          registrosQuestoes: e.registrosQuestoes,
+          simulados: e.simulados,
+          hoje,
+          agora: e.agora,
+        })
+      : null,
   };
 }
