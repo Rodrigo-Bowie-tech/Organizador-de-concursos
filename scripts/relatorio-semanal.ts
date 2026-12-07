@@ -13,8 +13,8 @@ import { chromium } from '@playwright/test';
 import { caminhoDe, lerArquivoDados } from '../src/dados/juntar.ts';
 import { Repositorio } from '../src/dados/repositorio.ts';
 import { MemoriaStore } from '../src/dados/store.ts';
-import { diaSP, formatarData, formatarDuracao, inicioDaSemana, nomeDiaCurto, somarDias } from '../src/dominio/datas.ts';
-import { adiarNaoFeitos } from '../src/dominio/planejador.ts';
+import { diaSP, formatarData, formatarDuracao, formatarHora, inicioDaSemana, nomeDiaCurto, somarDias } from '../src/dominio/datas.ts';
+import { adiarNaoFeitos, blocoDeEstudo } from '../src/dominio/planejador.ts';
 import { relatorioDaSemana } from '../src/dominio/relatorio.ts';
 import type { Faixa, RelatorioSemana } from '../src/dominio/relatorio.ts';
 
@@ -168,8 +168,13 @@ await repo.pronto();
 const d = repo.atual;
 const semana = args.get('semana') || somarDias(inicioDaSemana(diaSP(agora)), -7);
 // Com o plano mantido, o app passa os não feitos para a frente na primeira abertura de amanhã: o plano
-// da semana seguinte já sai assim, igual ao que o app vai mostrar.
-const adiados = d.config.planoMantido ? adiarNaoFeitos(d.blocos, d.disponibilidade, somarDias(diaSP(agora), 1), new Set(d.ativa?.blocoId ? [d.ativa.blocoId] : []), new Map(d.concursos.map((c) => [c.id, c.dataProva] as const))) : [];
+// da semana seguinte já sai assim, igual ao que o app vai mostrar. Os de hoje só contam como não feitos
+// se já acabaram todos (a rotina roda no domingo à noite; rodando de dia, os de hoje ainda vêm).
+const hoje = diaSP(agora);
+const agoraHM = formatarHora(agora);
+const hojeAindaTem = d.blocos.some((b) => b.dia === hoje && b.status === 'planejado' && blocoDeEstudo(b) && b.fim > agoraHM);
+const diaDoAdiar = hojeAindaTem ? hoje : somarDias(hoje, 1);
+const adiados = d.config.planoMantido ? adiarNaoFeitos(d.blocos, d.disponibilidade, diaDoAdiar, new Set(d.ativa?.blocoId ? [d.ativa.blocoId] : []), new Map(d.concursos.map((c) => [c.id, c.dataProva] as const))) : [];
 const blocosAFrente = d.blocos.map((b) => adiados.find((x) => x.id === b.id) ?? b);
 const r = relatorioDaSemana({ ...d, semana, agora, config: d.config, blocosAFrente });
 
