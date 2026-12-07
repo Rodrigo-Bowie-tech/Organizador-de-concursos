@@ -202,7 +202,8 @@ export interface Configuracao {
 /** A cada `estudoMin` de estudo, um vale da próxima atividade da lista, contando desde `desde`. */
 export interface ConfigVales {
   estudoMin: number;
-  atividades: { nome: string; minutos: number }[];
+  /** `treino`: roteiro da atividade, um item por linha (opcional); aparece no vale em uso e na lista. */
+  atividades: { nome: string; minutos: number; treino?: string }[];
   /** Instante ISO em que a contagem começou. */
   desde: string;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estadoDosVales, VALES_PADRAO } from '../../src/dominio/vales';
+import { estadoDosVales, itensDoTreino, VALES_PADRAO } from '../../src/dominio/vales';
 import type { Sessao, UsoVale } from '../../src/dominio/tipos';
 
 const cfg = { ...VALES_PADRAO, desde: '2026-11-27T03:00:00.000Z' }; // 27/11, 00:00 em SP
@@ -66,5 +66,19 @@ describe('vales de descanso', () => {
     // Duas Músicas adiantadas: a segunda só quita no 3º vale (Música, Exercícios, Música).
     const duas = [aula, { ...aula, id: 'u2', inicio: '2026-11-27T21:00:00Z' }];
     expect(estadoDosVales(cfg, sessoes, null, duas, new Date('2026-11-27T22:00:00Z')).saldos[0]).toMatchObject({ saldo: -2, quitaEmSeg: 5 * 3600 });
+  });
+
+  it('treino da atividade: um item por linha, sem linhas vazias nem marcadores', () => {
+    expect(itensDoTreino('  Aquecimento: 8 min \n\n- Barra fixa: 4 séries\n2. Shuttle run\n• Corrida de 12 min\n')).toEqual([
+      'Aquecimento: 8 min',
+      'Barra fixa: 4 séries',
+      'Shuttle run',
+      'Corrida de 12 min',
+    ]);
+    expect(itensDoTreino(undefined)).toEqual([]);
+    // O treino não muda a contagem dos vales.
+    const comTreino = { ...cfg, atividades: cfg.atividades.map((a, i) => (i === 1 ? { ...a, treino: 'Barra fixa' } : a)) };
+    const s = [sessao('a', '2026-11-27T23:00:00Z', '2026-11-28T03:00:00Z')];
+    expect(estadoDosVales(comTreino, s, null, [], new Date('2026-11-28T04:00:00Z')).ganhos.map((v) => v.atividade)).toEqual(['Música', 'Exercícios físicos']);
   });
 });

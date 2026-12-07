@@ -302,8 +302,11 @@ seed sozinho.
     saldo é por atividade (ganhos − usados, cada uso consome o vale ganho mais antigo da atividade) e pode ficar
     negativo: "Usar adiantado" sem vale guardado e "Já usei" (registra um uso que já aconteceu, com dia, início e
     duração, sem contagem); `UsoVale.adiantado` marca o uso feito antes de ganhar e a tela mostra quanto estudo
-    falta para quitar (`quitaEmSeg`). O card "Rotina do dia" saiu da Disponibilidade (o `rotina` do planejador continua no
-    código, desligado no Embu);
+    falta para quitar (`quitaEmSeg`). Desde 05/12 (a pedido do usuário: "os vales de exercícios devem conter os
+    exercícios exigidos pela PRF"), cada atividade pode ter um `treino` (texto, um item por linha; `itensDoTreino` tira
+    linhas vazias e marcadores), editado em Configurar e mostrado no vale em uso e, recolhido, na lista dos vales; o de
+    Exercícios físicos traz os 5 testes do TAF da PRF de 2021 (no `organizador-dados`). O card "Rotina do dia" saiu da
+    Disponibilidade (o `rotina` do planejador continua no código, desligado no Embu);
   - **plano mantido** (`config.planoMantido`, 25/11, a pedido do usuário: "o que não for feito no dia deve ser
     posto no dia seguinte, ajustando os demais, sem retirar nem pôr blocos, a não ser que eu peça"): nenhuma
     mudança replaneja sozinha (`replanejarSePuder` não faz nada); na primeira abertura do dia (e ao voltar
@@ -479,6 +482,12 @@ seed sozinho.
   (Cebraspe, Engenheiro · Elétrica, 17/01/2027, `camara-2027`, 14 disciplinas `camara-*` com os tópicos do
   Cargo 7; itens estimados em 120 específicos + 60 básicos até conferir o quadro de provas, discursiva de 3 questões
   de 20 pontos); Transpetro e Fundação Florestal saíram.
+- **PRF** (05/12/2026, a pedido do usuário, depois da Câmara): concurso `prf-2027` (Policial Rodoviário Federal,
+  Cebraspe, `status: previsto`, prova estimada em 30/05/2027 até sair o edital), 15 disciplinas `prf-*` com os itens
+  da prova de 2021 (Trânsito 30, Português 18, Inglês 8…; Discursiva com peso 8 para uma redação por semana) e 108
+  tópicos da base de 2021 com `blocosTeoria` (143 no total). Todos os tópicos ficam `cortado` até a prova da Câmara;
+  uma tarefa agendada (17/01/2027, 19h40) devolve os tópicos ao plano e replaneja. Simulação em 05/12: de 18/01 a
+  16/05, teoria até meados de maio, Trânsito ~43 h e Português ~22 h.
 - **Rede do container**: o proxy bloqueia cdnjs, pciconcursos.com.br e github.io. A rotina do radar só funciona
   depois de liberar `www.pciconcursos.com.br` nas configurações de rede do ambiente.
 
