@@ -310,8 +310,10 @@ seed sozinho.
     para o app aberto num dia novo), `adiarNaoFeitos` põe os blocos de estudo ainda planejados de dias
     anteriores à frente dos de hoje e cada bloco seguinte anda para o horário do próximo, na mesma ordem; os
     que sobram no fim ganham os próximos horários de estudo livres depois do último bloco (podem cair depois
-    da prova). Pausas, simulados, gestão e marcados não andam, nem os blocos de um concurso cuja prova já passou
-    (ficam no passado, sem empurrar os dos outros concursos). Mover um bloco não refaz nada (todos os
+    da prova). Cada concurso anda na sua própria fila (07/12): o não feito de um concurso empurra só os blocos
+    dele, e os que sobram vão para horários livres, sem tirar do lugar os de outro concurso. Pausas, simulados,
+    gestão e marcados não andam, nem os blocos de um concurso cuja prova já passou (ficam no passado, sem
+    empurrar os dos outros concursos). Mover um bloco não refaz nada (todos os
     blocos do dia ocupam). "Replanejar" no Planejamento e "Salvar e refazer" na Disponibilidade continuam
     refazendo tudo, porque são pedidos seus;
   - gestão semanal (`disponibilidade.gestao`): um bloco `motivo: 'gestao'` por semana no horário escolhido,

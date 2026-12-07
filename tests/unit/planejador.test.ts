@@ -187,6 +187,22 @@ describe('plano mantido: o não feito passa para o dia seguinte', () => {
     // 07/12: a prova de Embu foi em 06/12; o bloco de Embu fica no passado e o da Câmara de 06/12 vem para 07/12.
     expect(adiarNaoFeitos(blocos, d, '2026-12-07', new Set(), provas).map((x) => `${x.id} ${x.dia} ${x.inicio}`)).toEqual(['c1 2026-12-07 09:00', 'c2 2026-12-07 10:00']);
   });
+
+  it('cada concurso anda na sua fila: o que sobra de um não empurra os blocos do outro', () => {
+    const embu = (id: string, dia: string, inicio: string, fim: string) => b(id, dia, inicio, fim, { concursoId: 'embu' });
+    const camara = (id: string, dia: string, inicio: string, fim: string) => b(id, dia, inicio, fim, { concursoId: 'camara' });
+    const provas = new Map([['embu', '2026-12-06'], ['camara', '2027-01-17']]);
+    const onde = (blocos: BlocoPlanejado[]) => Object.fromEntries(adiarNaoFeitos(blocos, d, '2026-12-06', new Set(), provas).map((x) => [x.id, `${x.dia.slice(8)} ${x.inicio}`]));
+    const camara7 = [camara('c1', '2026-12-07', '09:00', '10:00'), camara('c2', '2026-12-07', '10:00', '11:00')];
+    // Com horário livre no mesmo dia, o de Embu que sobra fica nele.
+    expect(onde([embu('e1', '2026-12-05', '09:00', '10:00'), embu('e3', '2026-12-06', '09:00', '10:00'), ...camara7])).toEqual({ e1: '06 09:00', e3: '06 10:00' });
+    // O que sobra vai para o próximo horário livre; os da Câmara ficam onde estão.
+    const cheio = [embu('e1', '2026-12-05', '09:00', '10:00'), embu('e3', '2026-12-06', '09:00', '10:00'), embu('e4', '2026-12-06', '10:00', '11:00'), embu('e5', '2026-12-06', '12:00', '13:00'), ...camara7];
+    expect(onde(cheio)).toEqual({ e1: '06 09:00', e3: '06 10:00', e4: '06 12:00', e5: '06 13:00' });
+    // Atrasados dos dois concursos não disputam o mesmo horário livre.
+    const dois = onde([embu('e1', '2026-12-05', '09:00', '10:00'), camara('c0', '2026-12-05', '10:00', '11:00')]);
+    expect(dois).toEqual({ e1: '06 09:00', c0: '06 10:00' });
+  });
 });
 
 describe('prioridade (5.1)', () => {

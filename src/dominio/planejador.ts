@@ -827,7 +827,9 @@ export function acomodarNaRotina(blocos: BlocoPlanejado[], d: Disponibilidade, a
  * que sobram no fim, os próximos horários de estudo livres da disponibilidade depois do último bloco
  * (que podem cair depois da prova). Pausas da rotina, simulados, gestão e blocos marcados não andam;
  * os de `exceto` (o ligado à sessão em andamento) também não, nem os de um concurso cuja prova (em
- * `provas`) já passou: ficam onde estão, sem empurrar os dos outros concursos. Devolve os que mudaram.
+ * `provas`) já passou: ficam onde estão, sem empurrar os dos outros concursos. Cada concurso anda na
+ * sua própria fila (07/12): o não feito de um concurso empurra só os blocos dele, e os que sobram vão
+ * para horários livres, sem tirar do lugar os de outro concurso. Devolve os que mudaram.
  */
 export function adiarNaoFeitos(
   blocos: BlocoPlanejado[],
@@ -841,28 +843,36 @@ export function adiarNaoFeitos(
   const movel = (b: BlocoPlanejado) => b.status === 'planejado' && blocoDeEstudo(b) && !exceto.has(b.id) && !provaPassou(b);
   const atrasados = blocos.filter((b) => movel(b) && b.dia < hoje).sort(ordem);
   if (!atrasados.length) return [];
-  const seguintes = blocos.filter((b) => movel(b) && b.dia >= hoje).sort(ordem);
-  const posicoes: Pick<BlocoPlanejado, 'dia' | 'inicio' | 'fim'>[] = seguintes.map((b) => ({ dia: b.dia, inicio: b.inicio, fim: b.fim }));
-  // Horários a mais para os que sobram: depois do último bloco, nos horários de estudo livres.
-  const ultimo = posicoes[posicoes.length - 1];
-  let falta = atrasados.length;
-  for (let n = 0; falta > 0 && n < 400; n++) {
-    const dia = somarDias(ultimo?.dia ?? hoje, n);
-    const doDia = blocos.filter((b) => b.dia === dia);
-    for (const s of slotsDoDia(d, dia, doDia.filter((b) => b.motivo === 'simulado'))) {
-      if (falta <= 0) break;
-      if (ultimo && dia === ultimo.dia && s.inicio < ultimo.fim) continue;
-      if (doDia.some((b) => sobrepoe(b, s))) continue;
-      posicoes.push({ dia, inicio: s.inicio, fim: s.fim });
-      falta--;
-    }
-  }
+  const chave = (b: BlocoPlanejado) => b.concursoId ?? '';
+  const extras: Pick<BlocoPlanejado, 'dia' | 'inicio' | 'fim'>[] = [];
   const mudados: BlocoPlanejado[] = [];
-  [...atrasados, ...seguintes].forEach((b, i) => {
-    const p = posicoes[i];
-    if (!p || (p.dia === b.dia && p.inicio === b.inicio && p.fim === b.fim)) return;
-    mudados.push({ ...b, dia: p.dia, inicio: p.inicio, fim: p.fim });
-  });
+  for (const c of new Set(atrasados.map(chave))) {
+    const atrasadosC = atrasados.filter((b) => chave(b) === c);
+    const seguintes = blocos.filter((b) => movel(b) && b.dia >= hoje && chave(b) === c).sort(ordem);
+    const posicoes: Pick<BlocoPlanejado, 'dia' | 'inicio' | 'fim'>[] = seguintes.map((b) => ({ dia: b.dia, inicio: b.inicio, fim: b.fim }));
+    // Horários a mais para os que sobram: depois do último bloco do concurso, nos horários de estudo
+    // livres (nem de outro bloco, nem já dados aos que sobraram de outro concurso).
+    const ultimo = posicoes[posicoes.length - 1];
+    let falta = atrasadosC.length;
+    for (let n = 0; falta > 0 && n < 400; n++) {
+      const dia = somarDias(ultimo?.dia ?? hoje, n);
+      const doDia = [...blocos, ...extras].filter((b) => b.dia === dia);
+      for (const s of slotsDoDia(d, dia, blocos.filter((b) => b.dia === dia && b.motivo === 'simulado'))) {
+        if (falta <= 0) break;
+        if (ultimo && dia === ultimo.dia && s.inicio < ultimo.fim) continue;
+        if (doDia.some((b) => sobrepoe(b, s))) continue;
+        const p = { dia, inicio: s.inicio, fim: s.fim };
+        posicoes.push(p);
+        extras.push(p);
+        falta--;
+      }
+    }
+    [...atrasadosC, ...seguintes].forEach((b, i) => {
+      const p = posicoes[i];
+      if (!p || (p.dia === b.dia && p.inicio === b.inicio && p.fim === b.fim)) return;
+      mudados.push({ ...b, dia: p.dia, inicio: p.inicio, fim: p.fim });
+    });
+  }
   return mudados;
 }
 
