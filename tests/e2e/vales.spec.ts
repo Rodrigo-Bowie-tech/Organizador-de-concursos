@@ -16,27 +16,43 @@ const VALES = {
   },
 };
 
-test('vales: ganhos com horas de estudo, na Home e na tela, usar, desfazer, adiantar e registrar', async ({ page }) => {
+test('vales: ganhos com horas de estudo, cronômetro com pausa, sobra guardada, adiantar e registrar', async ({ page }) => {
   await preparar(page, { extras: VALES });
-  await expect(page.getByText('1 vale guardado:')).toBeVisible();
+  await expect(page.getByText('Guardado:')).toBeVisible();
+  await expect(page.getByText('Música 1h00min')).toBeVisible();
   await expect(page.getByText('Próximo vale: Exercícios físicos (1h00min)')).toBeVisible();
 
   await menu(page, 'Vales');
-  const musica = page.getByRole('listitem').filter({ hasText: 'Música · 1h00min' });
-  const exercicios = page.getByRole('listitem').filter({ hasText: 'Exercícios físicos · 1h00min' });
-  await expect(musica.getByText('1 guardado')).toBeVisible();
-  await expect(exercicios.getByText('nenhum guardado')).toBeVisible();
+  const musica = page.getByRole('listitem').filter({ hasText: 'Música · 1h00min por vale' });
+  const exercicios = page.getByRole('listitem').filter({ hasText: 'Exercícios físicos · 1h00min por vale' });
+  await expect(musica.getByText('1h00min guardado')).toBeVisible();
+  await expect(exercicios.getByText('nada guardado')).toBeVisible();
   await expect(page.getByRole('progressbar', { name: 'Estudo para o vale de Exercícios físicos' })).toHaveAttribute('aria-valuenow', '50');
-  await musica.getByRole('button', { name: 'Usar agora' }).click();
+
+  // Usar e desfazer (apertou sem querer): o tempo volta para o saldo.
+  await musica.getByRole('button', { name: 'Usar (até 1h00min)' }).click();
   await expect(page.getByRole('heading', { name: 'Vale em uso' })).toBeVisible();
   await expect(page.getByText(/^(1:00:00|59:5\d)$/)).toBeVisible();
-  await expect(musica.getByText('nenhum guardado')).toBeVisible();
+  await page.getByRole('button', { name: 'Desfazer (usei sem querer)' }).click();
+  await expect(page.getByRole('heading', { name: 'Vale em uso' })).toHaveCount(0);
+  await expect(musica.getByText('1h00min guardado')).toBeVisible();
 
+  // Usar, pausar (pelo botão e pela barra de espaço), retomar e terminar antes: a sobra fica guardada.
+  await musica.getByRole('button', { name: 'Usar (até 1h00min)' }).click();
+  await page.getByRole('button', { name: 'Pausar' }).click();
+  await expect(page.getByText('pausado', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Pausado, o vale não gasta/)).toBeVisible();
+  await page.getByRole('button', { name: 'Retomar' }).click();
+  await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('button', { name: 'Retomar' })).toBeVisible();
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(r.violations.map((v) => v.id)).toEqual([]);
-
-  await page.getByRole('button', { name: 'Desfazer (usei sem querer)' }).click();
-  await expect(musica.getByText('1 guardado')).toBeVisible();
+  await page.getByRole('button', { name: 'Terminar agora' }).click();
+  await expect(page.getByRole('heading', { name: 'Vale em uso' })).toHaveCount(0);
+  await expect(musica.getByText(/^(0h59min|1h00min) guardado$/)).toBeVisible();
+  await expect(page.getByText(/usados/).first()).toBeVisible();
 
   // Exercícios ainda não foi ganho: registrar um treino de ontem deixa o saldo negativo.
   await exercicios.getByRole('button', { name: 'Já usei' }).click();
@@ -44,14 +60,13 @@ test('vales: ganhos com horas de estudo, na Home e na tela, usar, desfazer, adia
   await modal.getByLabel('Dia').fill('2026-09-26');
   await modal.getByLabel('Começou às').fill('18:00');
   await modal.getByRole('button', { name: 'Registrar' }).click();
-  await expect(exercicios.getByText('devendo 1')).toBeVisible();
+  await expect(exercicios.getByText('devendo 1h00min')).toBeVisible();
   await expect(exercicios.getByText('Quita com mais 1h00min de estudo.')).toBeVisible();
   await expect(page.getByText('antes de ganhar')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Vale em uso' })).toHaveCount(0);
 
-  // E dá para usar adiantado agora (o saldo vai a −2).
-  await exercicios.getByRole('button', { name: 'Usar adiantado' }).click();
-  await expect(exercicios.getByText('devendo 2')).toBeVisible();
+  // E dá para usar adiantado agora (um vale inteiro, a dívida cresce).
+  await exercicios.getByRole('button', { name: 'Usar adiantado (1h00min)' }).click();
   await expect(page.getByRole('heading', { name: 'Vale em uso' })).toBeVisible();
 
   // O treino da atividade aparece no vale em uso e, recolhido, na lista.

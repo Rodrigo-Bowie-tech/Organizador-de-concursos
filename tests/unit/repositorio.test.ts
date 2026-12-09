@@ -761,3 +761,33 @@ describe('fim da teoria e gestão semanal', () => {
     expect(repo.atual.blocos.filter((b) => b.motivo === 'gestao').map((b) => b.id)).toEqual([gestao.id]);
   });
 });
+
+describe('vales cronometrados', () => {
+  it('usar vai até o saldo; pausar não gasta; terminar guarda a sobra; sem saldo, um vale inteiro adiantado', async () => {
+    agora = new Date('2026-09-27T23:00:00Z'); // 20:00 em SP
+    const { repo } = await novoRepo();
+    await repo.salvarConfig({ ...repo.atual.config, vales: { estudoMin: 120, desde: '2026-09-26T03:00:00Z', atividades: [{ nome: 'Música', minutos: 60 }, { nome: 'Exercícios físicos', minutos: 60 }] } });
+    await repo.registrarManual({ concursoId: null, disciplinaId: null, topicoId: null, tipo: 'teoria', inicio: new Date('2026-09-27T12:00:00Z'), segundosLiquidos: 2 * 3600 });
+    const id = await repo.usarVale({ atividade: 'Música' });
+    expect(repo.atual.usosVales.find((u) => u.id === id)).toMatchObject({ minutos: 60, fim: null, numero: null });
+    expect(repo.atual.usosVales[0].adiantado).toBeUndefined();
+    await expect(repo.usarVale({ atividade: 'Exercícios físicos' })).rejects.toMatchObject({ codigo: 'vale_em_uso' });
+    avancar(10);
+    await repo.pausarVale(id);
+    avancar(30);
+    await repo.retomarVale(id);
+    avancar(10);
+    await repo.terminarVale(id);
+    // 20 min usados (10 + 10), 30 pausados: sobram 40 min de Música.
+    const { estadoDosVales } = await import('../../src/dominio/vales');
+    const estado = () => estadoDosVales(repo.atual.config.vales, repo.atual.sessoes, null, repo.atual.usosVales, agora);
+    expect(estado().saldos.map((s) => s.saldoSeg / 60)).toEqual([40, 0]);
+    await expect(repo.pausarVale(id)).rejects.toMatchObject({ codigo: 'vale_terminado' });
+    // O próximo uso de Música vai só até a sobra; Exercícios, sem saldo, é um vale inteiro adiantado.
+    const id2 = await repo.usarVale({ atividade: 'Música' });
+    expect(repo.atual.usosVales.find((u) => u.id === id2)?.minutos).toBe(40);
+    await repo.terminarVale(id2);
+    const id3 = await repo.usarVale({ atividade: 'Exercícios físicos' });
+    expect(repo.atual.usosVales.find((u) => u.id === id3)).toMatchObject({ minutos: 60, adiantado: true });
+  });
+});

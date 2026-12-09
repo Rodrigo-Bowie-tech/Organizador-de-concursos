@@ -9,7 +9,7 @@ import { todasAsQuestoes } from './desempenho';
 import { prontidao, type Prontidao } from './objetivo';
 import { blocoDeEstudo, minutos } from './planejador';
 import type { BlocoPlanejado, Concurso, ConfigVales, Configuracao, DiaISO, Disciplina, Id, ObjetivoCentral, RegistroQuestoes, Sessao, Simulado, Topico, UsoVale } from './tipos';
-import { estadoDosVales } from './vales';
+import { estadoDosVales, segundosDoVale } from './vales';
 
 /** Regra de corte por desempenho: ≥ 85% consolidado, 70–84% atenção, < 70% crítico. */
 export type Faixa = 'consolidado' | 'atencao' | 'critico';
@@ -60,7 +60,8 @@ export interface RelatorioSemana {
   assuntos: AssuntoDoRelatorio[];
   questoes: { feitas: number; acertos: number };
   simulados: (Simulado & { concurso: string })[];
-  vales: { ganhos: string[]; usados: string[] };
+  /** Vales ganhos (atividades) e usados na semana, com o tempo líquido de cada uso. */
+  vales: { ganhos: string[]; usados: { atividade: string; seg: number }[] };
   proximaSemana: BlocoDoRelatorio[];
   provas: { nome: string; dia: DiaISO; dias: number }[];
   /** Termômetro do objetivo central no dia do relatório, se houver objetivo. */
@@ -201,7 +202,7 @@ export function relatorioDaSemana(e: EntradaRelatorio): RelatorioSemana {
     assuntos: [...assuntos.values()].filter((a) => a.estudadoSeg > 0 || a.planejadoMin > 0 || a.feitas > 0).sort((a, b) => b.estudadoSeg - a.estudadoSeg || b.planejadoMin - a.planejadoMin),
     questoes: { feitas: questoes.reduce((t, q) => t + q.feitas, 0), acertos: questoes.reduce((t, q) => t + q.acertos, 0) },
     simulados: e.simulados.filter((s) => s.dia >= e.semana && s.dia <= fim).map((s) => ({ ...s, concurso: nomeConc.get(s.concursoId) ?? '' })),
-    vales: { ganhos: vales.ganhos.filter((v) => naSemana(v.ganhoEm)).map((v) => v.atividade), usados: e.usosVales.filter((u) => naSemana(u.inicio)).map((u) => u.atividade) },
+    vales: { ganhos: vales.ganhos.filter((v) => naSemana(v.ganhoEm)).map((v) => v.atividade), usados: e.usosVales.filter((u) => naSemana(u.inicio)).map((u) => ({ atividade: u.atividade, seg: segundosDoVale(u, e.agora) })) },
     proximaSemana,
     provas: e.concursos
       .filter((c) => c.dataProva && c.dataProva >= hoje)

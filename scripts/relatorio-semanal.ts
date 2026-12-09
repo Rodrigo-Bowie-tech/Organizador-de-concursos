@@ -146,7 +146,7 @@ ${objetivo(r)}
   <div class="kpi"><b>${r.plano.feitos}/${r.plano.blocos}</b><span>blocos do plano feitos (${r.plano.parciais} parciais, ${r.plano.pulados} pulados, ${r.plano.naoFeitos} sem fazer)</span></div>
   <div class="kpi"><b>${r.questoes.feitas ? `${pct(r.questoes.acertos, r.questoes.feitas)}` : '—'}</b><span>acerto em ${r.questoes.feitas} questões (${r.questoes.acertos} certas)</span></div>
   <div class="kpi"><b>${r.simulados.length}</b><span>simulado(s) na semana</span></div>
-  <div class="kpi"><b>${r.vales.ganhos.length}</b><span>vale(s) ganho(s)${r.vales.ganhos.length ? `: ${esc(r.vales.ganhos.join(', '))}` : ''} · ${r.vales.usados.length} usado(s)</span></div>
+  <div class="kpi"><b>${r.vales.ganhos.length}</b><span>vale(s) ganho(s)${r.vales.ganhos.length ? `: ${esc(r.vales.ganhos.join(', '))}` : ''} · ${r.vales.usados.length} usado(s)${r.vales.usados.length ? `: ${esc(r.vales.usados.map((u) => `${u.atividade} ${horas(u.seg)}`).join(', '))}` : ''}</span></div>
 </div>
 <h2>Horas por dia</h2>
 ${grafico(r)}

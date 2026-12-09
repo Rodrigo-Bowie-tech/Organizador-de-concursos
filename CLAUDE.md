@@ -79,7 +79,7 @@ src/
                    prova × parte do plano, desempenho como informação e "estudar logo"
     provas.ts      provas anteriores: dividir para a IA, pedido/validação, gabarito colado, incidência por tópico e banca
     exportacao.ts  planilhas CSV (sessões, questões) e regra do lembrete de backup
-    vales.ts       vales de descanso: ganhos a cada N horas de estudo, disponíveis, em uso e o próximo
+    vales.ts       vales de descanso: ganhos a cada N horas de estudo, saldo em tempo, cronômetro do vale (pausas) e o próximo
     relatorio.ts   fechamento semanal: horas por dia × meta, planejado × realizado, questões com a regra de corte
     objetivo.ts    objetivo central e termômetro de prontidão (teoria, acerto de 30 dias, simulados, discursiva)
   radar/         radar de concursos, sem React (roda também no Node pelo coletor)
@@ -307,7 +307,13 @@ seed sozinho.
     falta para quitar (`quitaEmSeg`). Desde 05/12 (a pedido do usuário: "os vales de exercícios devem conter os
     exercícios exigidos pela PRF"), cada atividade pode ter um `treino` (texto, um item por linha; `itensDoTreino` tira
     linhas vazias e marcadores), editado em Configurar e mostrado no vale em uso e, recolhido, na lista dos vales; o de
-    Exercícios físicos traz os 5 testes do TAF da PRF de 2021 (no `organizador-dados`). O card "Rotina do dia" saiu da
+    Exercícios físicos traz os 5 testes do TAF da PRF de 2021 (no `organizador-dados`). Desde 09/12 (a pedido do usuário: "o tempo dos vales deve ser
+    cronometrado, com pause e tudo"), o uso é um cronômetro: Pausar/Retomar (`UsoVale.pausas`, também pela barra de
+    espaço na tela Vales), Terminar e Desfazer; o tempo pausado não gasta. O saldo de cada atividade passa a ser em
+    TEMPO (`saldoSeg` = minutos ganhos − tempo líquido usado, `segundosDoVale`): parar antes guarda a sobra, e o
+    próximo uso começa por ela. "Usar" vai até o saldo (`minutos` do uso = saldo, pode ser fracionário); sem saldo
+    (menos de 1 min), "Usar adiantado" vai até um vale inteiro. No limite, o vale apita e para sozinho (`fimDoVale`,
+    sem gravar `fim`). Usos antigos terminados antes passam a gastar só o tempo que duraram. O card "Rotina do dia" saiu da
     Disponibilidade (o `rotina` do planejador continua no código, desligado no Embu);
   - **plano mantido** (`config.planoMantido`, 25/11, a pedido do usuário: "o que não for feito no dia deve ser
     posto no dia seguinte, ajustando os demais, sem retirar nem pôr blocos, a não ser que eu peça"): nenhuma

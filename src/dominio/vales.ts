@@ -6,9 +6,35 @@
 // Desde 01/12 (a pedido do usuário: "usar os vales antes do previsto, como numa aula de música"),
 // dá para usar um vale antes de ganhar ou registrar um uso que já aconteceu: o saldo é por atividade
 // (ganhos − usados) e pode ficar negativo; os próximos vales daquela atividade quitam a dívida.
+//
+// Desde 09/12 (a pedido do usuário: "o tempo dos vales deve ser cronometrado, com pause e tudo"), o
+// uso é um cronômetro com pausas e o saldo é em TEMPO: minutos ganhos − tempo líquido usado. Parar
+// antes guarda a sobra para a próxima vez; ao chegar no limite do uso (o saldo, ou um vale inteiro
+// quando adiantado), o vale apita e para sozinho.
 
 import { intervalosAtivos } from './cronometro';
 import type { ConfigVales, Sessao, UsoVale } from './tipos';
+
+const tempoDo = (u: UsoVale) => ({ inicio: u.inicio, fim: u.fim, pausas: u.pausas ?? [] });
+
+/** Tempo líquido usado num vale (sem as pausas), em segundos, até o limite do uso. */
+export function segundosDoVale(u: UsoVale, agora: Date | number): number {
+  const ms = intervalosAtivos(tempoDo(u), agora).reduce((t, [a, b]) => t + (b - a), 0);
+  return Math.min(u.minutos * 60, Math.floor(ms / 1000));
+}
+
+/** Instante em que o uso acabou: o fim marcado ou o momento em que o limite foi atingido; `null` = ainda correndo. */
+export function fimDoVale(u: UsoVale, agora: Date | number): number | null {
+  let resta = u.minutos * 60_000;
+  for (const [a, b] of intervalosAtivos(tempoDo(u), agora)) {
+    if (b - a >= resta) return a + resta;
+    resta -= b - a;
+  }
+  return u.fim ? Date.parse(u.fim) : null;
+}
+
+/** O uso está pausado agora (a última pausa ainda não terminou). */
+export const valePausado = (u: UsoVale) => Boolean(u.pausas?.length && !u.pausas[u.pausas.length - 1].fim);
 
 export const VALES_PADRAO: Omit<ConfigVales, 'desde'> = {
   estudoMin: 120,
@@ -38,14 +64,17 @@ export interface Vale {
   ganhoEm: string;
 }
 
-/** Situação de uma atividade: vales ganhos, usados e o que falta estudar para quitar a dívida. */
+/** Situação de uma atividade: tempo ganho, tempo usado e o que falta estudar para quitar a dívida. */
 export interface SaldoVale {
   atividade: string;
+  /** Duração de um vale da atividade. */
   minutos: number;
+  /** Vales ganhos (quantidade). */
   ganhos: number;
+  /** Usos registrados (quantidade). */
   usados: number;
-  /** Ganhos − usados: negativo = vales usados antes de ganhar. */
-  saldo: number;
+  /** Tempo ganho − tempo líquido usado, em segundos: negativo = usado antes de ganhar. */
+  saldoSeg: number;
   /** Com saldo negativo: estudo que falta até o vale que zera a dívida. */
   quitaEmSeg: number | null;
 }
@@ -54,19 +83,17 @@ export interface EstadoVales {
   /** Segundos de estudo desde o começo da contagem. */
   estudadoSeg: number;
   ganhos: Vale[];
-  /** Ganhos e ainda não usados, do mais antigo para o mais novo. */
-  disponiveis: Vale[];
   /** Por atividade da lista, na ordem dela. */
   saldos: SaldoVale[];
-  /** O vale em uso agora (contagem correndo), se houver. */
-  emUso: (UsoVale & { restaSeg: number }) | null;
+  /** O vale em uso agora (cronômetro correndo ou pausado), se houver. */
+  emUso: (UsoVale & { usadoSeg: number; restaSeg: number; pausado: boolean }) | null;
   /** O próximo vale: qual atividade, quanto falta e a parte já estudada (0 a 1). */
   proximo: { atividade: string; minutos: number; faltaSeg: number; progresso: number } | null;
 }
 
-const VAZIO: EstadoVales = { estudadoSeg: 0, ganhos: [], disponiveis: [], saldos: [], emUso: null, proximo: null };
+const VAZIO: EstadoVales = { estudadoSeg: 0, ganhos: [], saldos: [], emUso: null, proximo: null };
 
-/** Vales ganhos, disponíveis, saldos e o próximo, a partir das sessões (inclusive a em andamento). */
+/** Vales ganhos, saldos em tempo, o vale em uso e o próximo, a partir das sessões (inclusive a em andamento). */
 export function estadoDosVales(cfg: ConfigVales | null | undefined, sessoes: Sessao[], ativa: Sessao | null, usos: UsoVale[], agora: Date | number): EstadoVales {
   const atividades = (cfg?.atividades ?? []).filter((a) => a.nome.trim() && a.minutos > 0).map((a) => ({ nome: a.nome.trim(), minutos: a.minutos }));
   const passo = (cfg?.estudoMin ?? 0) * 60;
@@ -95,35 +122,41 @@ export function estadoDosVales(cfg: ConfigVales | null | undefined, sessoes: Ses
     }
   }
 
-  // Cada uso consome o vale ganho mais antigo da mesma atividade; o que sobra está disponível.
-  const usadosPor = new Map<string, number>();
-  for (const u of usos) usadosPor.set(u.atividade.trim(), (usadosPor.get(u.atividade.trim()) ?? 0) + 1);
-  const disponiveis: Vale[] = [];
-  for (const a of atividades) disponiveis.push(...ganhos.filter((v) => v.atividade === a.nome).slice(usadosPor.get(a.nome) ?? 0));
-  disponiveis.sort((x, y) => x.numero - y.numero);
+  // Saldo de cada atividade em tempo: o que os vales dela renderam menos o tempo líquido usado.
+  const usadoSegPor = new Map<string, number>();
+  const usosPor = new Map<string, number>();
+  for (const u of usos) {
+    const a = u.atividade.trim();
+    usadoSegPor.set(a, (usadoSegPor.get(a) ?? 0) + segundosDoVale(u, agoraMs));
+    usosPor.set(a, (usosPor.get(a) ?? 0) + 1);
+  }
 
   // Estudo que falta até o vale de número n (contando os que ainda vão ser ganhos).
   const faltaAte = (n: number) => Math.max(0, Math.ceil((n + 1) * passo - acumulado));
   const saldos = atividades.map((a) => {
     const g = ganhos.filter((v) => v.atividade === a.nome).length;
-    const u = usadosPor.get(a.nome) ?? 0;
+    const saldoSeg = g * a.minutos * 60 - (usadoSegPor.get(a.nome) ?? 0);
     let quitaEmSeg: number | null = null;
-    if (u > g) {
-      // O (u − g)-ésimo próximo vale desta atividade zera a dívida.
-      let falta = u - g;
+    if (saldoSeg < 0) {
+      // O k-ésimo próximo vale desta atividade cobre a dívida.
+      let falta = Math.ceil(-saldoSeg / (a.minutos * 60));
       for (let n = ganhos.length; falta > 0; n++) if (atividades[n % atividades.length].nome === a.nome && --falta === 0) quitaEmSeg = faltaAte(n);
     }
-    return { atividade: a.nome, minutos: a.minutos, ganhos: g, usados: u, saldo: g - u, quitaEmSeg };
+    return { atividade: a.nome, minutos: a.minutos, ganhos: g, usados: usosPor.get(a.nome) ?? 0, saldoSeg, quitaEmSeg };
   });
 
-  const emUsoBruto = usos.find((u) => !u.fim && Date.parse(u.inicio) <= agoraMs && Date.parse(u.inicio) + u.minutos * 60_000 > agoraMs) ?? null;
-  const emUso = emUsoBruto ? { ...emUsoBruto, restaSeg: Math.ceil((Date.parse(emUsoBruto.inicio) + emUsoBruto.minutos * 60_000 - agoraMs) / 1000) } : null;
+  const emUsoBruto = usos.find((u) => !u.fim && Date.parse(u.inicio) <= agoraMs && fimDoVale(u, agoraMs) === null) ?? null;
+  const emUso = emUsoBruto
+    ? (() => {
+        const usadoSeg = segundosDoVale(emUsoBruto, agoraMs);
+        return { ...emUsoBruto, usadoSeg, restaSeg: Math.max(0, Math.ceil(emUsoBruto.minutos * 60 - usadoSeg)), pausado: valePausado(emUsoBruto) };
+      })()
+    : null;
   const seguinte = atividades[ganhos.length % atividades.length];
   const feito = acumulado - ganhos.length * passo;
   return {
     estudadoSeg: Math.floor(acumulado),
     ganhos,
-    disponiveis,
     saldos,
     emUso,
     proximo: { atividade: seguinte.nome, minutos: seguinte.minutos, faltaSeg: Math.max(0, Math.ceil(passo - feito)), progresso: Math.min(1, Math.max(0, feito / passo)) },

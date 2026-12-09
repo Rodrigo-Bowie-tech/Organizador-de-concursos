@@ -79,22 +79,25 @@ function CartaoVales() {
     >
       <div className="grid grid-cols-1 gap-3">
         {estado.emUso ? (
-          <p className="flex items-center gap-2 font-bold text-verde-forte">
-            <IconeVale nome={estado.emUso.atividade} /> {estado.emUso.atividade} em uso: faltam {formatarDuracao(estado.emUso.restaSeg)}
+          <p className="flex flex-wrap items-center gap-2 font-bold text-verde-forte">
+            <IconeVale nome={estado.emUso.atividade} /> {estado.emUso.atividade} em uso{estado.emUso.pausado ? ' (pausado)' : ''}: faltam{' '}
+            {formatarDuracao(estado.emUso.restaSeg)}
           </p>
-        ) : estado.disponiveis.length > 0 ? (
+        ) : estado.saldos.some((s) => s.saldoSeg >= 60) ? (
           <p className="flex flex-wrap items-center gap-2 font-bold">
-            {estado.disponiveis.length === 1 ? '1 vale guardado:' : `${estado.disponiveis.length} vales guardados:`}{' '}
-            {estado.disponiveis.map((v) => (
-              <span key={v.numero} className="inline-flex items-center gap-1 rounded-full bg-verde-suave px-2 py-0.5 text-sm text-verde-forte">
-                <IconeVale nome={v.atividade} size={14} /> {v.atividade}
-              </span>
-            ))}
+            Guardado:
+            {estado.saldos
+              .filter((s) => s.saldoSeg >= 60)
+              .map((s) => (
+                <span key={s.atividade} className="inline-flex items-center gap-1 rounded-full bg-verde-suave px-2 py-0.5 text-sm text-verde-forte">
+                  <IconeVale nome={s.atividade} size={14} /> {s.atividade} {formatarDuracao(s.saldoSeg)}
+                </span>
+              ))}
           </p>
         ) : null}
-        {estado.saldos.some((s) => s.saldo < 0) && (
+        {estado.saldos.some((s) => s.saldoSeg <= -60) && (
           <p className="text-sm font-bold text-alerta">
-            Devendo: {estado.saldos.filter((s) => s.saldo < 0).map((s) => `${s.atividade} (${-s.saldo})`).join(', ')}
+            Devendo: {estado.saldos.filter((s) => s.saldoSeg <= -60).map((s) => `${s.atividade} (${formatarDuracao(-s.saldoSeg)})`).join(', ')}
           </p>
         )}
         <ProximoVale estado={estado} />

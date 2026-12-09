@@ -30,7 +30,7 @@ import type { ItensPorUf } from '../radar/radar';
 import { chavePar, topicosDaImportacao } from '../dominio/edital';
 import { capacidadeParaPlano, capacidadeReal } from '../dominio/adaptacao';
 import { revisarErro, todasAsQuestoes } from '../dominio/desempenho';
-import { estadoDosVales } from '../dominio/vales';
+import { estadoDosVales, fimDoVale, valePausado } from '../dominio/vales';
 import { chanceDeErro, diagnosticoPorAssunto, relevanciaPorTopico } from '../dominio/diagnostico';
 import { acertoRecente, acomodarNaRotina, adiarNaoFeitos, blocoDeEstudo, blocosDaSessao, blocosDoAssuntoDaSessao, DISPONIBILIDADE_VAZIA, gerarPlano, horarioLivre, minutos } from '../dominio/planejador';
 import type { DisciplinaImportada } from '../dominio/edital';
@@ -1487,34 +1487,69 @@ export class Repositorio {
    * antes de ganhar (o saldo fica negativo e os próximos vales da atividade quitam). Com `jaFeito`,
    * só registra um uso que já aconteceu (desde `inicio`), sem contagem.
    */
-  async usarVale(v: { atividade: string; minutos: number; numero?: number | null; inicio?: string; jaFeito?: boolean }): Promise<Id> {
+  /**
+   * Começa um vale (cronômetro) ou registra um já feito (`jaFeito`, com início e `minutos`). O cronômetro vai
+   * até o saldo da atividade; sem saldo, até um vale inteiro (adiantado, o saldo fica negativo).
+   */
+  async usarVale(v: { atividade: string; minutos?: number; inicio?: string; jaFeito?: boolean }): Promise<Id> {
     const agora = this.relogio();
-    if (v.numero != null && this.dados.usosVales.some((u) => u.numero === v.numero)) throw falha('vale_usado', 'Esse vale já foi usado.');
+    const atividade = v.atividade.trim();
     const estado = estadoDosVales(this.dados.config.vales, this.dados.sessoes, this.dados.ativa, this.dados.usosVales, agora);
     if (!v.jaFeito && estado.emUso) throw falha('vale_em_uso', `Já há um vale em uso (${estado.emUso.atividade}). Termine esse antes.`);
     const inicio = v.inicio ?? agora.toISOString();
-    if (v.jaFeito && Date.parse(inicio) > agora.getTime()) throw falha('horario_invalido', 'O horário de início ainda não chegou. Para um vale de agora, use "Usar agora".');
-    const saldo = estado.saldos.find((s) => s.atividade === v.atividade.trim())?.saldo ?? 0;
+    if (v.jaFeito && Date.parse(inicio) > agora.getTime()) throw falha('horario_invalido', 'O horário de início ainda não chegou. Para um vale de agora, use "Usar".');
+    const saldo = estado.saldos.find((s) => s.atividade === atividade);
+    const saldoSeg = saldo?.saldoSeg ?? 0;
+    const minutos = v.jaFeito ? (v.minutos ?? saldo?.minutos ?? 60) : saldoSeg >= 60 ? saldoSeg / 60 : (saldo?.minutos ?? v.minutos ?? 60);
     const uso: UsoVale = {
       id: novoId(),
-      numero: v.numero ?? null,
-      atividade: v.atividade.trim(),
-      minutos: v.minutos,
+      numero: null,
+      atividade,
+      minutos,
       inicio,
-      fim: v.jaFeito ? new Date(Date.parse(inicio) + v.minutos * 60_000).toISOString() : null,
-      ...(saldo <= 0 ? { adiantado: true } : {}),
+      fim: v.jaFeito ? new Date(Date.parse(inicio) + minutos * 60_000).toISOString() : null,
+      ...(saldoSeg < minutos * 60 ? { adiantado: true } : {}),
     };
-    const itens = { [uso.id]: uso } as unknown as Json;
-    if (this.col('estado').has('vales')) await this.store.mesclar('estado/vales', { itens });
-    else await this.store.definir('estado/vales', { itens });
+    await this.gravarUsoVale(uso);
     return uso.id;
   }
 
-  /** Termina o vale em uso antes da hora. */
+  private async gravarUsoVale(uso: UsoVale): Promise<void> {
+    const itens = { [uso.id]: uso } as unknown as Json;
+    if (this.col('estado').has('vales')) await this.store.mesclar('estado/vales', { itens });
+    else await this.store.definir('estado/vales', { itens });
+  }
+
+  private valeEmUso(id: Id): UsoVale {
+    const u = this.dados.usosVales.find((x) => x.id === id);
+    if (!u) throw falha('nao_encontrado', 'Vale não encontrado.');
+    if (u.fim || fimDoVale(u, this.relogio()) !== null) throw falha('vale_terminado', 'Esse vale já terminou.');
+    return u;
+  }
+
+  /** Pausa o cronômetro do vale: o tempo pausado não gasta o vale. */
+  async pausarVale(id: Id): Promise<void> {
+    const u = this.valeEmUso(id);
+    if (valePausado(u)) return;
+    await this.gravarUsoVale({ ...u, pausas: [...(u.pausas ?? []), { inicio: this.relogio().toISOString(), fim: null }] });
+  }
+
+  /** Retoma o cronômetro do vale pausado. */
+  async retomarVale(id: Id): Promise<void> {
+    const u = this.valeEmUso(id);
+    if (!valePausado(u)) return;
+    const pausas = [...(u.pausas ?? [])];
+    pausas[pausas.length - 1] = { ...pausas[pausas.length - 1], fim: this.relogio().toISOString() };
+    await this.gravarUsoVale({ ...u, pausas });
+  }
+
+  /** Termina o vale em uso antes da hora: o tempo que sobrou fica no saldo. */
   async terminarVale(id: Id): Promise<void> {
     const u = this.dados.usosVales.find((x) => x.id === id);
     if (!u) throw falha('nao_encontrado', 'Vale não encontrado.');
-    await this.store.mesclar('estado/vales', { itens: { [id]: { ...u, fim: this.relogio().toISOString() } } as unknown as Json });
+    const agora = this.relogio().toISOString();
+    const pausas = (u.pausas ?? []).map((p) => (p.fim ? p : { ...p, fim: agora }));
+    await this.gravarUsoVale({ ...u, fim: agora, ...(pausas.length ? { pausas } : {}) });
   }
 
   /** Desfaz o uso (apertou sem querer): o vale volta a ficar disponível. */
