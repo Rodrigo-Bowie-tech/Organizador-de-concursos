@@ -508,6 +508,21 @@ seed sozinho.
   pronto até 30/09/2027. O edital 01/2026 do TRF3 (Vunesp, prova 31/01/2027) não teve engenharia; o último com
   Engenharia Elétrica foi o de 2023 (Vunesp, 60 questões objetivas + discursiva), base do concurso `trf3-ee` (data =
   a meta de preparação) até sair o novo edital.
+- **Plano calibrado da Câmara** (15/12/2026, a pedido do usuário, a partir de arquivos que ele preparou:
+  `organizador_camara.json`, `plano_agenda.csv`, `plano_calibrado.*`): só Elétrica (P2 e P3; a P1, conhecimentos
+  básicos, fica fora, com mínimo de 18 pontos). As 12 disciplinas `cam26-*` (incidência por tópico, `numQuestoes` =
+  itens projetados) e a discursiva `cam26-dP3` entram no concurso `camara-2027`; as específicas antigas `camara-*`
+  saíram (sessões, blocos e o caderno de certo ou errado foram repassados às novas) e as básicas ficaram com os
+  tópicos cortados. A agenda de 15/12 a 16/01 está no plano como blocos fixos com título (`cam26-ag-*`: "ESP-03 ·
+  … · questões 163–170 do caderno · leitura: Ficha 1…", revisões de 15 min, discursivas `cam26-disc-*` e simulados
+  `cam26-sim-*` em 19/12 e 09/01). Disponibilidade: 20h–21h nos dias úteis e 9h–12h nos fins de semana (11 h/semana,
+  metas 60 min/dia e 11 h/semana), exceções em 19/12, 09/01, 16/01 (9h–10h) e 17/01 (prova).
+- **TRF3, edital de 2023** (Vunesp; o PDF foi enviado pelo usuário em 15/12): concurso `trf3-ee` com 15 disciplinas
+  `trf3-*`: 11 de conhecimentos específicos (40 questões, peso 2; a divisão das 40 entre elas é estimativa), Língua
+  Portuguesa 10, Matemática e Raciocínio Lógico 5, Noções de Direito e Gestão Pública 5 (peso 1) e a discursiva (2
+  estudos de caso, 0–10 cada). Habilitação: 50% em gerais e em específicos e média ponderada ≥ 6; discursiva ≥ 10 de
+  20, corrigida só para os mais bem classificados (30 na ampla concorrência em SP Capital, em 2023). Todos os tópicos
+  ficam cortados até a prova da Câmara; a banca do próximo concurso ainda não está definida.
 - **Rede do container**: o proxy bloqueia cdnjs, pciconcursos.com.br e github.io. A rotina do radar só funciona
   depois de liberar `www.pciconcursos.com.br` nas configurações de rede do ambiente.
 
