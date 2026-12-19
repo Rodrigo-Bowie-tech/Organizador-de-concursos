@@ -319,9 +319,11 @@ seed sozinho.
     posto no dia seguinte, ajustando os demais, sem retirar nem pôr blocos, a não ser que eu peça"): nenhuma
     mudança replaneja sozinha (`replanejarSePuder` não faz nada); na primeira abertura do dia (e ao voltar
     para o app aberto num dia novo), `adiarNaoFeitos` põe os blocos de estudo ainda planejados de dias
-    anteriores à frente dos de hoje e cada bloco seguinte anda para o horário do próximo, na mesma ordem; os
-    que sobram no fim ganham os próximos horários de estudo livres depois do último bloco (podem cair depois
-    da prova). Cada concurso anda na sua própria fila (07/12): o não feito de um concurso empurra só os blocos
+    anteriores à frente dos de hoje e os seguintes andam o necessário, na mesma ordem, cada um com a sua
+    duração (19/12: antes o bloco pegava o horário do seguinte e a agenda de 15/45/60 min da Câmara se
+    desarrumou): cada bloco vai para o primeiro horário livre que caiba nele (horários dos próprios blocos e
+    horários de estudo livres da disponibilidade), nunca antes do que estava, então uma folga no dia absorve
+    o atraso e o resto do plano não anda. Cada concurso anda na sua própria fila (07/12): o não feito de um concurso empurra só os blocos
     dele, e os que sobram vão para horários livres, sem tirar do lugar os de outro concurso. Pausas, simulados,
     gestão e marcados não andam, nem os blocos de um concurso cuja prova já passou (ficam no passado, sem
     empurrar os dos outros concursos). Mover um bloco não refaz nada (todos os

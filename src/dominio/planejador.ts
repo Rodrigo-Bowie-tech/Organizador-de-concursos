@@ -822,14 +822,16 @@ export function acomodarNaRotina(blocos: BlocoPlanejado[], d: Disponibilidade, a
 
 /**
  * Plano mantido: os blocos de estudo de dias anteriores a `hoje` que ficaram planejados (não feitos)
- * passam para a frente, antes dos de hoje, e cada bloco seguinte anda para o horário do próximo, na
- * mesma ordem. Ninguém é tirado nem posto: os horários são os dos blocos de hoje em diante e, para os
- * que sobram no fim, os próximos horários de estudo livres da disponibilidade depois do último bloco
- * (que podem cair depois da prova). Pausas da rotina, simulados, gestão e blocos marcados não andam;
- * os de `exceto` (o ligado à sessão em andamento) também não, nem os de um concurso cuja prova (em
- * `provas`) já passou: ficam onde estão, sem empurrar os dos outros concursos. Cada concurso anda na
- * sua própria fila (07/12): o não feito de um concurso empurra só os blocos dele, e os que sobram vão
- * para horários livres, sem tirar do lugar os de outro concurso. Devolve os que mudaram.
+ * passam para a frente, antes dos de hoje, e os seguintes andam o necessário, na mesma ordem. Ninguém é
+ * tirado nem posto, e cada bloco guarda a sua duração (19/12: antes ele pegava o horário do bloco
+ * seguinte, e uma agenda com blocos de 15, 45 e 60 min se desarrumava). Cada bloco vai para o primeiro
+ * horário livre que caiba nele, nunca antes do que estava: os horários são os dos próprios blocos e os
+ * horários de estudo livres da disponibilidade, então uma folga no dia absorve o atraso e o resto do
+ * plano não anda. Pausas da rotina, simulados, gestão e blocos marcados não andam; os de `exceto` (o
+ * ligado à sessão em andamento) também não, nem os de um concurso cuja prova (em `provas`) já passou:
+ * ficam onde estão, sem empurrar os dos outros concursos. Cada concurso anda na sua própria fila (07/12):
+ * o não feito de um concurso empurra só os blocos dele, sem tirar do lugar os de outro. Devolve os que
+ * mudaram.
  */
 export function adiarNaoFeitos(
   blocos: BlocoPlanejado[],
@@ -843,35 +845,67 @@ export function adiarNaoFeitos(
   const movel = (b: BlocoPlanejado) => b.status === 'planejado' && blocoDeEstudo(b) && !exceto.has(b.id) && !provaPassou(b);
   const atrasados = blocos.filter((b) => movel(b) && b.dia < hoje).sort(ordem);
   if (!atrasados.length) return [];
+  type Faixa = [number, number];
+  const faixa = (b: Pick<BlocoHorario, 'inicio' | 'fim'>): Faixa => [paraMin(b.inicio), paraMin(b.fim)];
+  const unir = (fx: Faixa[]) =>
+    fx
+      .filter(([a, z]) => z > a)
+      .sort((x, y) => x[0] - y[0])
+      .reduce<Faixa[]>((acc, [a, z]) => {
+        const ult = acc[acc.length - 1];
+        if (ult && a <= ult[1]) ult[1] = Math.max(ult[1], z);
+        else acc.push([a, z]);
+        return acc;
+      }, []);
+  const tirar = (base: Faixa[], ocup: Faixa[]) =>
+    ocup.reduce<Faixa[]>((res, [a, z]) => res.flatMap(([x, y]): Faixa[] => (z <= x || a >= y ? [[x, y]] : [...(a > x ? [[x, a] as Faixa] : []), ...(z < y ? [[z, y] as Faixa] : [])])), base);
   const chave = (b: BlocoPlanejado) => b.concursoId ?? '';
-  const extras: Pick<BlocoPlanejado, 'dia' | 'inicio' | 'fim'>[] = [];
+  const postos: BlocoPlanejado[] = [];
   const mudados: BlocoPlanejado[] = [];
   for (const c of new Set(atrasados.map(chave))) {
-    const atrasadosC = atrasados.filter((b) => chave(b) === c);
-    const seguintes = blocos.filter((b) => movel(b) && b.dia >= hoje && chave(b) === c).sort(ordem);
-    const posicoes: Pick<BlocoPlanejado, 'dia' | 'inicio' | 'fim'>[] = seguintes.map((b) => ({ dia: b.dia, inicio: b.inicio, fim: b.fim }));
-    // Horários a mais para os que sobram: depois do último bloco do concurso, nos horários de estudo
-    // livres (nem de outro bloco, nem já dados aos que sobraram de outro concurso).
-    const ultimo = posicoes[posicoes.length - 1];
-    let falta = atrasadosC.length;
-    for (let n = 0; falta > 0 && n < 400; n++) {
-      const dia = somarDias(ultimo?.dia ?? hoje, n);
-      const doDia = [...blocos, ...extras].filter((b) => b.dia === dia);
-      for (const s of slotsDoDia(d, dia, blocos.filter((b) => b.dia === dia && b.motivo === 'simulado'))) {
-        if (falta <= 0) break;
-        if (ultimo && dia === ultimo.dia && s.inicio < ultimo.fim) continue;
-        if (doDia.some((b) => sobrepoe(b, s))) continue;
-        const p = { dia, inicio: s.inicio, fim: s.fim };
-        posicoes.push(p);
-        extras.push(p);
-        falta--;
+    const meus = blocos.filter((b) => movel(b) && chave(b) === c);
+    const meusIds = new Set(meus.map((b) => b.id));
+    const seguintes = meus.filter((b) => b.dia >= hoje).sort(ordem);
+    const fila = [...atrasados.filter((b) => chave(b) === c), ...seguintes];
+    // Horários livres do dia para esta fila: a disponibilidade e os horários dos próprios blocos, menos
+    // o que fica ocupado (outros blocos e o que outra fila já pôs).
+    const livresDoDia = (dia: DiaISO): Faixa[] => {
+      const doDia = blocos.filter((b) => b.dia === dia);
+      const janelas = slotsDoDia(d, dia, doDia.filter((b) => b.motivo === 'simulado')).map(faixa);
+      const proprios = seguintes.filter((b) => b.dia === dia).map(faixa);
+      const ocupados = [...doDia.filter((b) => !meusIds.has(b.id)), ...postos.filter((b) => b.dia === dia)].map(faixa);
+      return tirar(unir([...janelas, ...proprios]), ocupados);
+    };
+    const limite = somarDias(seguintes.length ? seguintes[seguintes.length - 1].dia : hoje, 120);
+    let dia = hoje;
+    let cursor = 0;
+    let livres = livresDoDia(dia);
+    for (const b of fila) {
+      const dur = minutos(b);
+      const desdeDia = b.dia >= hoje ? b.dia : hoje;
+      let posto: { dia: DiaISO; inicio: number } | null = null;
+      for (let dd = dia; dd <= limite && !posto; dd = somarDias(dd, 1)) {
+        if (dd < desdeDia) continue;
+        if (dd !== dia) {
+          dia = dd;
+          cursor = 0;
+          livres = livresDoDia(dd);
+        }
+        const desde = Math.max(cursor, b.dia === dd ? paraMin(b.inicio) : 0);
+        for (const [x, y] of livres) {
+          const ini = Math.max(x, desde);
+          if (ini + dur <= y) {
+            posto = { dia: dd, inicio: ini };
+            break;
+          }
+        }
       }
+      if (!posto) break; // sem lugar até o limite: este e os seguintes ficam onde estão
+      cursor = posto.inicio + dur;
+      const novo = { ...b, dia: posto.dia, inicio: paraHora(posto.inicio), fim: paraHora(posto.inicio + dur) };
+      postos.push(novo);
+      if (novo.dia !== b.dia || novo.inicio !== b.inicio || novo.fim !== b.fim) mudados.push(novo);
     }
-    [...atrasadosC, ...seguintes].forEach((b, i) => {
-      const p = posicoes[i];
-      if (!p || (p.dia === b.dia && p.inicio === b.inicio && p.fim === b.fim)) return;
-      mudados.push({ ...b, dia: p.dia, inicio: p.inicio, fim: p.fim });
-    });
   }
   return mudados;
 }

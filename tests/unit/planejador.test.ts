@@ -188,6 +188,20 @@ describe('plano mantido: o não feito passa para o dia seguinte', () => {
     expect(adiarNaoFeitos(blocos, d, '2026-12-07', new Set(), provas).map((x) => `${x.id} ${x.dia} ${x.inicio}`)).toEqual(['c1 2026-12-07 09:00', 'c2 2026-12-07 10:00']);
   });
 
+  it('cada bloco guarda a sua duração; uma hora livre absorve o atraso e o resto da agenda não anda', () => {
+    // Dias úteis 20h–22h; a agenda usa só 20h–21h (revisão de 15 min + questões de 45 min).
+    const grade: Disponibilidade = { blocoMin: 60, dias: Object.fromEntries(['1', '2', '3', '4', '5'].map((k) => [k, [{ inicio: '20:00', fim: '22:00' }]])), excecoes: {} };
+    const blocos = [
+      b('esp07', '2026-12-18', '20:15', '21:00'), // sexta, não feito (45 min)
+      b('rev14', '2026-12-21', '20:00', '20:15'), // segunda
+      b('esp06', '2026-12-21', '20:15', '21:00'),
+      b('rev06', '2026-12-22', '20:00', '20:15'),
+    ];
+    const onde = Object.fromEntries(adiarNaoFeitos(blocos, grade, '2026-12-21').map((x) => [x.id, `${x.dia.slice(8)} ${x.inicio}-${x.fim}`]));
+    // O atrasado entra primeiro, com os seus 45 min; os de segunda andam e cabem na hora livre; terça fica igual.
+    expect(onde).toEqual({ esp07: '21 20:00-20:45', rev14: '21 20:45-21:00', esp06: '21 21:00-21:45' });
+  });
+
   it('cada concurso anda na sua fila: o que sobra de um não empurra os blocos do outro', () => {
     const embu = (id: string, dia: string, inicio: string, fim: string) => b(id, dia, inicio, fim, { concursoId: 'embu' });
     const camara = (id: string, dia: string, inicio: string, fim: string) => b(id, dia, inicio, fim, { concursoId: 'camara' });
