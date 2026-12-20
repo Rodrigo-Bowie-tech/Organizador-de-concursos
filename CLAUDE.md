@@ -323,7 +323,7 @@ seed sozinho.
     duração (19/12: antes o bloco pegava o horário do seguinte e a agenda de 15/45/60 min da Câmara se
     desarrumou): cada bloco vai para o primeiro horário livre que caiba nele (horários dos próprios blocos e
     horários de estudo livres da disponibilidade), nunca antes do que estava, então uma folga no dia absorve
-    o atraso e o resto do plano não anda. Cada concurso anda na sua própria fila (07/12): o não feito de um concurso empurra só os blocos
+    o atraso e o resto do plano não anda; nada passa do dia da prova do concurso (20/12: se a fila não cabe até lá, os atrasados mais antigos ficam no passado, não feitos, e a agenda que vem não sai do lugar). Cada concurso anda na sua própria fila (07/12): o não feito de um concurso empurra só os blocos
     dele, e os que sobram vão para horários livres, sem tirar do lugar os de outro concurso. Pausas, simulados,
     gestão e marcados não andam, nem os blocos de um concurso cuja prova já passou (ficam no passado, sem
     empurrar os dos outros concursos). Mover um bloco não refaz nada (todos os
@@ -482,6 +482,14 @@ seed sozinho.
 - **Fim das férias** (27/11/2026): 2 h por dia (dias úteis 20h–22h, fins de semana 9h–11h), metas de 2 h/dia,
   sem as exceções de férias de 27/11 a 04/12 (05/12 9h–11h e 06/12 sem estudo ficam), blocos fixos de estudo
   das férias soltos e plano refeito; os simulados fixos de 30/11 e 01/12 às 9h ficaram (a decidir com o usuário).
+- **Gestão e planejamento** (20/12/2026, a pedido do usuário: "todo tempo conta"): tipo de sessão `gestao` no
+  cronômetro e no registro manual, sem disciplina nem tópico (escolher o tipo limpa os dois). Conta como tempo do dia
+  e para os vales, não risca blocos de estudo e aparece como "Gestão e planejamento" nas horas por assunto
+  (Estatísticas e relatório, chave `CHAVE_GESTAO`). Nos fechamentos, sessões sem assunto nunca contam contra o Selo.
+- **Blocos de 1 h ou mais** (20/12/2026, a pedido do usuário: "acabe com essa loucura de 15 min"): a agenda da
+  Câmara não tem mais revisões de 15 min; cada revisão entra no começo do bloco de estudo do dia ("antes: revisão dos
+  erros de ESP-xx") e os blocos enchem as janelas (20h–22h; 9h–12h com a discursiva às 9h). Nenhum bloco novo abaixo
+  de 1 h.
 - **Mentoria e fechamento semanal** (30/11/2026, a pedido do usuário): o Claude também faz o papel de mentor
   de concursos (metas semanais por tópico, regra de corte ≥ 85% consolidado / 70–84% atenção / < 70% crítico,
   Selo de Engajamento). O usuário não usa Tec Concursos: o desempenho vem só do app (questões criadas de provas

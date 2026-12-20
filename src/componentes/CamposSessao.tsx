@@ -17,6 +17,8 @@ export function CamposEstudo({
   const disciplinas = dados.disciplinas.filter((d) => d.concursoId === valor.concursoId);
   const disciplina = disciplinas.find((d) => d.id === valor.disciplinaId);
   const linhas = disciplina ? achatar(disciplina.topicos) : [];
+  // Gestão e planejamento não tem assunto: disciplina e tópico ficam vazios.
+  const gestao = valor.tipo === 'gestao';
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -41,7 +43,7 @@ export function CamposEstudo({
           <Selecao
             id={id}
             value={valor.disciplinaId ?? ''}
-            disabled={!disciplinas.length}
+            disabled={gestao || !disciplinas.length}
             onChange={(e) => aoMudar({ ...valor, disciplinaId: e.target.value || null, topicoId: null })}
           >
             <option value="">{disciplinas.length ? 'Escolha a disciplina' : 'Nenhuma disciplina cadastrada'}</option>
@@ -58,7 +60,7 @@ export function CamposEstudo({
           <Selecao
             id={id}
             value={valor.topicoId ?? ''}
-            disabled={!linhas.length}
+            disabled={gestao || !linhas.length}
             onChange={(e) => aoMudar({ ...valor, topicoId: e.target.value || null })}
           >
             <option value="">{linhas.length ? 'Disciplina inteira (sem tópico específico)' : 'Sem tópicos nesta disciplina'}</option>
@@ -73,7 +75,10 @@ export function CamposEstudo({
       </Campo>
       <Campo rotulo="Tipo de estudo" className="sm:col-span-2">
         {(id) => (
-          <Selecao id={id} value={valor.tipo} onChange={(e) => aoMudar({ ...valor, tipo: e.target.value as TipoSessao })}>
+          <Selecao id={id} value={valor.tipo} onChange={(e) => {
+            const tipo = e.target.value as TipoSessao;
+            aoMudar(tipo === 'gestao' ? { ...valor, tipo, disciplinaId: null, topicoId: null } : { ...valor, tipo });
+          }}>
             {Object.entries(TIPO_SESSAO).map(([v, r]) => (
               <option key={v} value={v}>
                 {r}

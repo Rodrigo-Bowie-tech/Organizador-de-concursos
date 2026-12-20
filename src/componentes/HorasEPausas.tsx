@@ -5,6 +5,7 @@ import { estudoEPausaPorDia, estudoEPausaPorDisciplina, totaisEstudoEPausa } fro
 import type { EstudoPausa } from '../dominio/desempenho';
 import type { DiaISO, Disciplina, Sessao } from '../dominio/tipos';
 import { Cartao, cx } from './ui';
+import { CHAVE_GESTAO, GESTAO_E_PLANEJAMENTO } from '../dominio/rotulos';
 
 const DIAS = 14;
 const HORA = 3600;
@@ -129,9 +130,11 @@ export function CartaoHorasEPausas({ sessoes, disciplinas, agora, hoje }: { sess
     const saida: Linha[] = disciplinas.map((d) => ({ chave: d.id, nome: d.nome, ...(porDisciplina.get(d.id) ?? { estudo: 0, pausa: 0 }) }));
     const sem = porDisciplina.get('');
     if (sem) saida.push({ chave: '', nome: 'Sem assunto', ...sem });
+    const gestao = porDisciplina.get(CHAVE_GESTAO);
+    if (gestao) saida.push({ chave: CHAVE_GESTAO, nome: GESTAO_E_PLANEJAMENTO, ...gestao });
     const outros = { estudo: 0, pausa: 0 };
     for (const [id, v] of porDisciplina) {
-      if (id && !ids.has(id)) {
+      if (id && id !== CHAVE_GESTAO && !ids.has(id)) {
         outros.estudo += v.estudo;
         outros.pausa += v.pausa;
       }

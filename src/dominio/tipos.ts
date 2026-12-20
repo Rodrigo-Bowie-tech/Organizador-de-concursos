@@ -130,7 +130,8 @@ export interface Disciplina {
   topicos: Record<Id, Topico>;
 }
 
-export type TipoSessao = 'teoria' | 'questoes' | 'revisao' | 'lei_seca' | 'resumo' | 'simulado';
+/** "gestao" = gestão e planejamento dos estudos (fechamento, concursos, organizar o plano): conta como tempo, sem assunto. */
+export type TipoSessao = 'teoria' | 'questoes' | 'revisao' | 'lei_seca' | 'resumo' | 'simulado' | 'gestao';
 
 export interface Pausa {
   inicio: InstanteISO;
@@ -350,7 +351,7 @@ export interface BlocoPlanejado {
   disciplinaId: Id | null;
   topicoId: Id | null;
   /** O tipo de estudo; "gestao" no bloco semanal de cuidar dos concursos e "rotina" nas pausas da rotina (não viram sessão). */
-  tipo: TipoSessao | 'gestao' | 'rotina';
+  tipo: TipoSessao | 'rotina';
   status: StatusBloco;
   /**
    * Por que o planejador escolheu este bloco ("simulado": marcado por você no cronograma;

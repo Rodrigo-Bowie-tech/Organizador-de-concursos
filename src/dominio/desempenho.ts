@@ -6,6 +6,7 @@ import { diaSP, inicioDaSemana, partesSP, somarDias } from './datas';
 import { normalizar, similaridade } from './edital';
 import { minutos } from './planejador';
 import type { BlocoPlanejado, DiaISO, Disciplina, ErroCaderno, Id, RegistroQuestoes, Sessao, Simulado } from './tipos';
+import { CHAVE_GESTAO } from './rotulos';
 
 // ------------------------------------------------------------- questões
 
@@ -107,7 +108,7 @@ export function estudoEPausaPorDia(sessoes: Sessao[], agora: Date | number, hoje
 export function estudoEPausaPorDisciplina(sessoes: Sessao[], agora: Date | number): Map<string, EstudoPausa> {
   const mapa = new Map<string, EstudoPausa>();
   for (const s of sessoes) {
-    const chave = s.disciplinaId ?? '';
+    const chave = s.tipo === 'gestao' ? CHAVE_GESTAO : s.disciplinaId ?? '';
     const atual = mapa.get(chave) ?? { estudo: 0, pausa: 0 };
     atual.estudo += segundosLiquidos(s, agora);
     atual.pausa += segundosPausados(s, agora);

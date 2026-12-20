@@ -866,7 +866,7 @@ export function adiarNaoFeitos(
     const meus = blocos.filter((b) => movel(b) && chave(b) === c);
     const meusIds = new Set(meus.map((b) => b.id));
     const seguintes = meus.filter((b) => b.dia >= hoje).sort(ordem);
-    const fila = [...atrasados.filter((b) => chave(b) === c), ...seguintes];
+    const atrasadosC = atrasados.filter((b) => chave(b) === c);
     // Horários livres do dia para esta fila: a disponibilidade e os horários dos próprios blocos, menos
     // o que fica ocupado (outros blocos e o que outra fila já pôs).
     const livresDoDia = (dia: DiaISO): Faixa[] => {
@@ -876,34 +876,49 @@ export function adiarNaoFeitos(
       const ocupados = [...doDia.filter((b) => !meusIds.has(b.id)), ...postos.filter((b) => b.dia === dia)].map(faixa);
       return tirar(unir([...janelas, ...proprios]), ocupados);
     };
-    const limite = somarDias(seguintes.length ? seguintes[seguintes.length - 1].dia : hoje, 120);
-    let dia = hoje;
-    let cursor = 0;
-    let livres = livresDoDia(dia);
-    for (const b of fila) {
-      const dur = minutos(b);
-      const desdeDia = b.dia >= hoje ? b.dia : hoje;
-      let posto: { dia: DiaISO; inicio: number } | null = null;
-      for (let dd = dia; dd <= limite && !posto; dd = somarDias(dd, 1)) {
-        if (dd < desdeDia) continue;
-        if (dd !== dia) {
-          dia = dd;
-          cursor = 0;
-          livres = livresDoDia(dd);
-        }
-        const desde = Math.max(cursor, b.dia === dd ? paraMin(b.inicio) : 0);
-        for (const [x, y] of livres) {
-          const ini = Math.max(x, desde);
-          if (ini + dur <= y) {
-            posto = { dia: dd, inicio: ini };
-            break;
+    // Nunca passa do dia da prova do concurso (no dia da prova, só o horário livre antes dela).
+    const prova = c ? provas.get(c) ?? null : null;
+    const ate = somarDias(seguintes.length ? seguintes[seguintes.length - 1].dia : hoje, 120);
+    const limite = prova && prova < ate ? prova : ate;
+    /** Põe a fila em ordem nos horários livres; null se algum bloco não couber até o limite. */
+    const encaixar = (fila: BlocoPlanejado[]): BlocoPlanejado[] | null => {
+      const saida: BlocoPlanejado[] = [];
+      let dia = hoje;
+      let cursor = 0;
+      let livres = livresDoDia(dia);
+      for (const b of fila) {
+        const dur = minutos(b);
+        const desdeDia = b.dia >= hoje ? b.dia : hoje;
+        let posto: { dia: DiaISO; inicio: number } | null = null;
+        for (let dd = dia; dd <= limite && !posto; dd = somarDias(dd, 1)) {
+          if (dd < desdeDia) continue;
+          if (dd !== dia) {
+            dia = dd;
+            cursor = 0;
+            livres = livresDoDia(dd);
+          }
+          const desde = Math.max(cursor, b.dia === dd ? paraMin(b.inicio) : 0);
+          for (const [x, y] of livres) {
+            const ini = Math.max(x, desde);
+            if (ini + dur <= y) {
+              posto = { dia: dd, inicio: ini };
+              break;
+            }
           }
         }
+        if (!posto) return null;
+        cursor = posto.inicio + dur;
+        saida.push({ ...b, dia: posto.dia, inicio: paraHora(posto.inicio), fim: paraHora(posto.inicio + dur) });
       }
-      if (!posto) break; // sem lugar até o limite: este e os seguintes ficam onde estão
-      cursor = posto.inicio + dur;
-      const novo = { ...b, dia: posto.dia, inicio: paraHora(posto.inicio), fim: paraHora(posto.inicio + dur) };
+      return saida;
+    };
+    // Se a fila inteira não cabe até a prova, os atrasados mais antigos ficam onde estão (não feitos),
+    // para não tirar do lugar a agenda que vem.
+    let resultado: BlocoPlanejado[] | null = null;
+    for (let pular = 0; pular <= atrasadosC.length && !resultado; pular++) resultado = encaixar([...atrasadosC.slice(pular), ...seguintes]);
+    for (const novo of resultado ?? []) {
       postos.push(novo);
+      const b = meus.find((x) => x.id === novo.id) as BlocoPlanejado;
       if (novo.dia !== b.dia || novo.inicio !== b.inicio || novo.fim !== b.fim) mudados.push(novo);
     }
   }

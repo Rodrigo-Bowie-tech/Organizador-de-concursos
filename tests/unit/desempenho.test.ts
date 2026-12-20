@@ -1,3 +1,4 @@
+import { CHAVE_GESTAO } from '../../src/dominio/rotulos';
 import { describe, expect, it } from 'vitest';
 import {
   acertoSemanal,
@@ -120,6 +121,13 @@ describe('estudado × pausado', () => {
     expect(m.get('bt')).toEqual({ estudo: 3600, pausa: 1800 });
     expect(m.get('lum')).toEqual({ estudo: 7200, pausa: 0 });
     expect(m.get('')).toEqual({ estudo: 1800, pausa: 0 });
+  });
+
+  it('gestão e planejamento fica num grupo próprio, separado do "sem assunto"', () => {
+    const gestao = sessao('2026-09-29T17:00:00Z', 45, { disciplinaId: null, tipo: 'gestao', origem: 'cronometro' });
+    const m = estudoEPausaPorDisciplina([semDisciplina, gestao], 0);
+    expect(m.get('')).toEqual({ estudo: 1800, pausa: 0 });
+    expect(m.get(CHAVE_GESTAO)).toEqual({ estudo: 2700, pausa: 0 });
   });
 
   it('totais: a parte em pausa conta só o tempo de cronômetro aberto', () => {

@@ -10,6 +10,7 @@ import { prontidao, type Prontidao } from './objetivo';
 import { blocoDeEstudo, minutos } from './planejador';
 import type { BlocoPlanejado, Concurso, ConfigVales, Configuracao, DiaISO, Disciplina, Id, ObjetivoCentral, RegistroQuestoes, Sessao, Simulado, Topico, UsoVale } from './tipos';
 import { estadoDosVales, segundosDoVale } from './vales';
+import { CHAVE_GESTAO, GESTAO_E_PLANEJAMENTO } from './rotulos';
 
 /** Regra de corte por desempenho: ≥ 85% consolidado, 70–84% atenção, < 70% crítico. */
 export type Faixa = 'consolidado' | 'atencao' | 'critico';
@@ -127,19 +128,19 @@ export function relatorioDaSemana(e: EntradaRelatorio): RelatorioSemana {
   const nomeConc = new Map(e.concursos.map((c) => [c.id, c.nome]));
   const topicoDe = (id: Id | null): Topico | undefined => (id ? e.disciplinas.find((d) => d.topicos[id])?.topicos[id] : undefined);
   const assuntos = new Map<string, AssuntoDoRelatorio>();
-  const assunto = (disciplinaId: Id | null): AssuntoDoRelatorio => {
-    const chave = disciplinaId ?? '';
+  const assunto = (disciplinaId: Id | null, gestao = false): AssuntoDoRelatorio => {
+    const chave = gestao ? CHAVE_GESTAO : disciplinaId ?? '';
     let a = assuntos.get(chave);
     if (!a) {
       const d = disciplinaId ? nomeDisc.get(disciplinaId) : undefined;
-      a = { disciplinaId, nome: d?.nome ?? (disciplinaId ? 'Disciplina removida' : 'Sem assunto'), concurso: d ? nomeConc.get(d.concursoId) ?? '' : '', estudadoSeg: 0, planejadoMin: 0, feitas: 0, acertos: 0, faixa: null, topicos: [] };
+      a = { disciplinaId, nome: gestao ? GESTAO_E_PLANEJAMENTO : d?.nome ?? (disciplinaId ? 'Disciplina removida' : 'Sem assunto'), concurso: d ? nomeConc.get(d.concursoId) ?? '' : '', estudadoSeg: 0, planejadoMin: 0, feitas: 0, acertos: 0, faixa: null, topicos: [] };
       assuntos.set(chave, a);
     }
     return a;
   };
   for (const s of todas) {
     const seg = [...porDia(ativos(s), de, ate).values()].reduce((t, x) => t + x, 0);
-    if (seg > 0) assunto(s.disciplinaId).estudadoSeg += Math.round(seg);
+    if (seg > 0) assunto(s.tipo === 'gestao' ? null : s.disciplinaId, s.tipo === 'gestao').estudadoSeg += Math.round(seg);
   }
   for (const b of daSemana) assunto(b.disciplinaId).planejadoMin += minutos(b);
   const questoes = todasAsQuestoes(e.sessoes, e.registrosQuestoes).filter((q) => q.dia >= e.semana && q.dia <= fim);

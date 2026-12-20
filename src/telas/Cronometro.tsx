@@ -107,11 +107,13 @@ export function Cronometro() {
         {ativa && (
           <div className="mt-4 rounded-lg bg-superficie-2 px-3 py-2 text-left">
             <p className="font-extrabold" style={{ color: disciplina?.cor }}>
-              {disciplina?.nome ?? 'Sem disciplina'}
+              {ativa.tipo === 'gestao' ? TIPO_SESSAO.gestao : disciplina?.nome ?? 'Sem disciplina'}
             </p>
-            <p className="text-sm text-suave">
-              {topico ? topico.titulo : 'Disciplina inteira'} · {TIPO_SESSAO[ativa.tipo]}
-            </p>
+            {ativa.tipo !== 'gestao' && (
+              <p className="text-sm text-suave">
+                {topico ? topico.titulo : 'Disciplina inteira'} · {TIPO_SESSAO[ativa.tipo]}
+              </p>
+            )}
             {blocoLigado && (
               <p className="mt-1 text-sm">
                 <span className="font-bold">Bloco do plano:</span> {rotuloDoBloco(blocoLigado, dados.disciplinas)}

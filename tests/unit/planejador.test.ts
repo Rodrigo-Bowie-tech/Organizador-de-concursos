@@ -202,6 +202,19 @@ describe('plano mantido: o não feito passa para o dia seguinte', () => {
     expect(onde).toEqual({ esp07: '21 20:00-20:45', rev14: '21 20:45-21:00', esp06: '21 21:00-21:45' });
   });
 
+  it('nada passa da véspera da prova: o que não couber até lá fica onde está', () => {
+    const camara = (id: string, dia: string, inicio: string, fim: string) => b(id, dia, inicio, fim, { concursoId: 'camara' });
+    const provas = new Map([['camara', '2027-01-17']]);
+    const comProva: Disponibilidade = { blocoMin: 60, dias: d.dias, excecoes: { '2027-01-17': { blocos: [], motivo: 'Prova' } } };
+    // A agenda de 15 e 16/01 está cheia (09h–13h) e 17/01 é a prova: o não feito de 14/01 fica no passado,
+    // e a agenda que vem não sai do lugar.
+    const blocos = [camara('x', '2027-01-14', '09:00', '13:00'), camara('y', '2027-01-15', '09:00', '13:00'), camara('z', '2027-01-16', '09:00', '13:00')];
+    expect(adiarNaoFeitos(blocos, comProva, '2027-01-15', new Set(), provas)).toEqual([]);
+    // Com uma hora livre em 15/01, o atrasado entra e o de 15/01 anda para ela; 16/01 fica igual.
+    const folga = [camara('x', '2027-01-14', '09:00', '10:00'), camara('y', '2027-01-15', '09:00', '12:00'), camara('z', '2027-01-16', '09:00', '13:00')];
+    expect(adiarNaoFeitos(folga, comProva, '2027-01-15', new Set(), provas).map((x) => `${x.id} ${x.dia.slice(8)} ${x.inicio}`)).toEqual(['x 15 09:00', 'y 15 10:00']);
+  });
+
   it('cada concurso anda na sua fila: o que sobra de um não empurra os blocos do outro', () => {
     const embu = (id: string, dia: string, inicio: string, fim: string) => b(id, dia, inicio, fim, { concursoId: 'embu' });
     const camara = (id: string, dia: string, inicio: string, fim: string) => b(id, dia, inicio, fim, { concursoId: 'camara' });

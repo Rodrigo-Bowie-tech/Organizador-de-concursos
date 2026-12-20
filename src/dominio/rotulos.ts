@@ -28,7 +28,14 @@ export const TIPO_SESSAO: Record<TipoSessao, string> = {
   lei_seca: 'Lei seca',
   resumo: 'Resumo',
   simulado: 'Simulado',
+  gestao: 'Gestão e planejamento',
 };
+
+/** Nome do grupo das sessões de gestão nas horas por assunto (não têm disciplina). */
+export const GESTAO_E_PLANEJAMENTO = 'Gestão e planejamento';
+
+/** Chave das sessões de gestão nos mapas por disciplina (nunca é id de disciplina). */
+export const CHAVE_GESTAO = '#gestao';
 
 /** Tipo do bloco do Planejamento: os de sessão e o da gestão semanal dos concursos. */
 export const TIPO_BLOCO: Record<BlocoPlanejado['tipo'], string> = { ...TIPO_SESSAO, gestao: 'Gestão', rotina: 'Pausa' };
