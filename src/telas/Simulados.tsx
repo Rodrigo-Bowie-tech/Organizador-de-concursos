@@ -26,7 +26,7 @@ function ModalSimulado({ inicial, aoFechar }: { inicial: Simulado | null; aoFech
   const validas = linhas.filter((l) => l.nota !== '' && Number(l.maximo) > 0);
   const total = validas.reduce((t, l) => t + Number(l.nota), 0);
   const maximo = validas.reduce((t, l) => t + Number(l.maximo), 0);
-  const ok = Boolean(titulo.trim() && dia && validas.length && validas.every((l) => Number(l.nota) >= 0 && Number(l.nota) <= Number(l.maximo)));
+  const ok = Boolean(titulo.trim() && dia && validas.length && validas.every((l) => Number(l.nota) >= -Number(l.maximo) && Number(l.nota) <= Number(l.maximo)));
 
   async function salvar() {
     const id = await executar(
@@ -77,12 +77,12 @@ function ModalSimulado({ inicial, aoFechar }: { inicial: Simulado | null; aoFech
           </Campo>
         </div>
         <div>
-          <p className="mb-2 text-sm font-bold text-suave">Nota por disciplina (deixe em branco o que não caiu)</p>
+          <p className="mb-2 text-sm font-bold text-suave">Nota por disciplina (deixe em branco o que não caiu; no certo ou errado, a nota líquida pode ser negativa)</p>
           <div className="grid grid-cols-1 gap-2">
             {linhas.map((l, i) => (
               <div key={i} className="grid grid-cols-[1fr_5.5rem_5.5rem] items-center gap-2">
                 <span className="truncate text-sm font-bold">{l.nome}</span>
-                <Entrada aria-label={`Nota em ${l.nome}`} type="number" min={0} step="0.01" placeholder="nota" value={l.nota} onChange={(e) => setLinhas(linhas.map((x, k) => (k === i ? { ...x, nota: e.target.value } : x)))} />
+                <Entrada aria-label={`Nota em ${l.nome}`} type="number" min={-(Number(l.maximo) || 0)} step="0.01" placeholder="nota" value={l.nota} onChange={(e) => setLinhas(linhas.map((x, k) => (k === i ? { ...x, nota: e.target.value } : x)))} />
                 <Entrada aria-label={`Máximo em ${l.nome}`} type="number" min={0} step="0.01" placeholder="de" value={l.maximo} onChange={(e) => setLinhas(linhas.map((x, k) => (k === i ? { ...x, maximo: e.target.value } : x)))} />
               </div>
             ))}
@@ -218,7 +218,7 @@ export function Simulados() {
                         </span>
                       </div>
                       <div className="h-2 overflow-hidden rounded-full bg-superficie-2 ring-1 ring-borda ring-inset" aria-hidden>
-                        <div className="h-full rounded-r bg-grafico-tempo" style={{ width: `${(n.nota / n.maximo) * 100}%` }} />
+                        <div className="h-full rounded-r bg-grafico-tempo" style={{ width: `${Math.max(0, Math.min(1, n.nota / n.maximo)) * 100}%` }} />
                       </div>
                     </li>
                   ))}
