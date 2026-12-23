@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estadoDosVales, fimDoVale, itensDoTreino, segundosDoVale, VALES_PADRAO } from '../../src/dominio/vales';
+import { comNovoEstudoMin, estadoDosVales, fimDoVale, itensDoTreino, segundosDoVale, VALES_PADRAO } from '../../src/dominio/vales';
 import type { Sessao, UsoVale } from '../../src/dominio/tipos';
 
 const cfg = { ...VALES_PADRAO, desde: '2026-11-27T03:00:00.000Z' }; // 27/11, 00:00 em SP
@@ -104,5 +104,36 @@ describe('vales de descanso', () => {
     const comTreino = { ...cfg, atividades: cfg.atividades.map((a, i) => (i === 1 ? { ...a, treino: 'Barra fixa' } : a)) };
     const s = [sessao('a', '2026-11-27T23:00:00Z', '2026-11-28T03:00:00Z')];
     expect(estadoDosVales(comTreino, s, null, [], new Date('2026-11-28T04:00:00Z')).ganhos.map((v) => v.atividade)).toEqual(['Música', 'Exercícios físicos']);
+  });
+
+  it('mudar o "um vale a cada" vale só dali em diante: o passado fica com a regra da época', () => {
+    // 5 h de estudo com 2 h por vale: 2 vales e 1 h feita para o terceiro.
+    const antes = [sessao('a', '2026-12-20T12:00:00Z', '2026-12-20T17:00:00Z')];
+    const mudou = '2026-12-21T00:00:00Z';
+    const tres = comNovoEstudoMin(cfg, 180, new Date(mudou));
+    expect(tres.regrasAnteriores).toEqual([{ ate: '2026-12-21T00:00:00.000Z', estudoMin: 120 }]);
+    expect(comNovoEstudoMin(tres, 180, new Date())).toBe(tres);
+    const e = estadoDosVales(tres, antes, null, [], new Date('2026-12-21T01:00:00Z'));
+    expect(e.ganhos.map((v) => v.ganhoEm)).toEqual(['2026-12-20T14:00:00.000Z', '2026-12-20T16:00:00.000Z']);
+    // O terceiro completa-se pela regra nova (3 h), contando a 1 h já feita.
+    expect(e.proximo).toMatchObject({ faltaSeg: 2 * 3600 });
+    // A regra antiga recalculava tudo: 5 h ÷ 3 h = 1 vale só.
+    expect(estadoDosVales({ ...cfg, estudoMin: 180 }, antes, null, [], new Date('2026-12-21T01:00:00Z')).ganhos).toHaveLength(1);
+    const depois = [...antes, sessao('b', '2026-12-21T12:00:00Z', '2026-12-21T17:00:00Z')];
+    const e2 = estadoDosVales(tres, depois, null, [], new Date('2026-12-21T18:00:00Z'));
+    expect(e2.ganhos.map((v) => v.ganhoEm).slice(2)).toEqual(['2026-12-21T14:00:00.000Z', '2026-12-21T17:00:00.000Z']);
+    expect(e2.proximo).toMatchObject({ faltaSeg: 3 * 3600 });
+    // Uma sessão que atravessa a mudança: o trecho de antes conta pela regra de antes.
+    const atravessa = [sessao('c', '2026-12-20T22:00:00Z', '2026-12-21T03:00:00Z')];
+    expect(estadoDosVales(tres, atravessa, null, [], new Date('2026-12-21T04:00:00Z')).ganhos.map((v) => v.ganhoEm)).toEqual(['2026-12-21T00:00:00.000Z', '2026-12-21T03:00:00.000Z']);
+  });
+
+  it('baixar a regra com mais estudo feito do que a nova pede dá o vale na hora da mudança', () => {
+    const tres = { ...cfg, estudoMin: 180 };
+    const sessoes = [sessao('a', '2026-12-20T12:00:00Z', '2026-12-20T14:30:00Z')]; // 2,5 h de 3 h
+    const dois = comNovoEstudoMin(tres, 120, new Date('2026-12-20T20:00:00Z'));
+    const e = estadoDosVales(dois, sessoes, null, [], new Date('2026-12-20T21:00:00Z'));
+    expect(e.ganhos.map((v) => v.ganhoEm)).toEqual(['2026-12-20T20:00:00.000Z']);
+    expect(e.proximo).toMatchObject({ faltaSeg: 1.5 * 3600 });
   });
 });

@@ -11,6 +11,11 @@
 // uso é um cronômetro com pausas e o saldo é em TEMPO: minutos ganhos − tempo líquido usado. Parar
 // antes guarda a sobra para a próxima vez; ao chegar no limite do uso (o saldo, ou um vale inteiro
 // quando adiantado), o vale apita e para sozinho.
+//
+// Desde 23/12 (a pedido do usuário: "se eu mudar as horas de se obter um vale, que isso mude a partir
+// daquele tempo, sem mexer nos vales e contabilização já passada"), mudar o `estudoMin` guarda a regra
+// antiga em `regrasAnteriores`: o estudo de antes continua contado por ela, e o vale que estava pela
+// metade completa-se pela regra nova, contando o que já foi estudado para ele.
 
 import { intervalosAtivos } from './cronometro';
 import type { ConfigVales, Sessao, UsoVale } from './tipos';
@@ -53,6 +58,13 @@ export function itensDoTreino(treino: string | null | undefined): string[] {
     .split('\n')
     .map((l) => l.trim().replace(/^(?:[-–—•*·]|\d+[.)])\s*/, '').trim())
     .filter(Boolean);
+}
+
+/** A configuração com um novo "um vale a cada", valendo a partir de `agora` (a regra de antes fica guardada). */
+export function comNovoEstudoMin(cfg: ConfigVales, estudoMin: number, agora: Date | number): ConfigVales {
+  if (estudoMin === cfg.estudoMin) return cfg;
+  const ate = new Date(Math.max(Number(agora), Date.parse(cfg.desde))).toISOString();
+  return { ...cfg, estudoMin, regrasAnteriores: [...(cfg.regrasAnteriores ?? []), { ate, estudoMin: cfg.estudoMin }] };
 }
 
 export interface Vale {
@@ -106,19 +118,42 @@ export function estadoDosVales(cfg: ConfigVales | null | undefined, sessoes: Ses
     .map(([a, z]): [number, number] => [Math.max(a, desde), Math.min(z, agoraMs)])
     .filter(([a, z]) => z > a)
     .sort((x, y) => x[0] - y[0]);
-  const ganhos: Vale[] = [];
-  let acumulado = 0;
+  // Cada regra de antes vale até o seu `ate`; depois da última, vale a atual.
+  const regras = (cfg.regrasAnteriores ?? [])
+    .map((r) => ({ ate: Date.parse(r.ate), passo: r.estudoMin * 60 }))
+    .filter((r) => r.passo > 0 && Number.isFinite(r.ate))
+    .sort((x, y) => x.ate - y.ate);
+  const passoEm = (t: number) => regras.find((r) => t < r.ate)?.passo ?? passo;
+  // Os trechos são cortados nas mudanças de regra, e cada mudança entra como um instante (trecho vazio):
+  // baixar a regra com mais estudo feito do que a nova pede dá o vale ali mesmo.
+  const cortes = regras.map((r) => r.ate).filter((t) => t > desde && t <= agoraMs);
+  const pedacos: [number, number][] = cortes.map((t): [number, number] => [t, t]);
   for (const [a, z] of trechos) {
     let inicio = a;
+    for (const c of cortes) if (c > inicio && c < z) (pedacos.push([inicio, c]), (inicio = c));
+    pedacos.push([inicio, z]);
+  }
+  pedacos.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+
+  const ganhos: Vale[] = [];
+  let acumulado = 0;
+  /** Estudo feito para o vale que está sendo ganho. */
+  let feito = 0;
+  const ganhar = (t: number, p: number) => {
+    const atividade = atividades[ganhos.length % atividades.length];
+    ganhos.push({ numero: ganhos.length, atividade: atividade.nome, minutos: atividade.minutos, ganhoEm: new Date(t).toISOString() });
+    feito = Math.max(0, feito - p);
+  };
+  for (const [a, z] of pedacos) {
+    const p = passoEm(a);
+    while (feito >= p - 1e-6) ganhar(a, p);
+    let inicio = a;
     while (inicio < z) {
-      const proximaMarca = (ganhos.length + 1) * passo;
-      const ate = Math.min(z, inicio + (proximaMarca - acumulado) * 1000);
+      const ate = Math.min(z, inicio + (p - feito) * 1000);
+      feito += (ate - inicio) / 1000;
       acumulado += (ate - inicio) / 1000;
       inicio = ate;
-      if (acumulado >= proximaMarca - 1e-6) {
-        const atividade = atividades[ganhos.length % atividades.length];
-        ganhos.push({ numero: ganhos.length, atividade: atividade.nome, minutos: atividade.minutos, ganhoEm: new Date(ate).toISOString() });
-      }
+      if (feito >= p - 1e-6) ganhar(ate, p);
     }
   }
 
@@ -132,7 +167,7 @@ export function estadoDosVales(cfg: ConfigVales | null | undefined, sessoes: Ses
   }
 
   // Estudo que falta até o vale de número n (contando os que ainda vão ser ganhos).
-  const faltaAte = (n: number) => Math.max(0, Math.ceil((n + 1) * passo - acumulado));
+  const faltaAte = (n: number) => Math.max(0, Math.ceil((n - ganhos.length + 1) * passo - feito));
   const saldos = atividades.map((a) => {
     const g = ganhos.filter((v) => v.atividade === a.nome).length;
     const saldoSeg = g * a.minutos * 60 - (usadoSegPor.get(a.nome) ?? 0);
@@ -153,7 +188,6 @@ export function estadoDosVales(cfg: ConfigVales | null | undefined, sessoes: Ses
       })()
     : null;
   const seguinte = atividades[ganhos.length % atividades.length];
-  const feito = acumulado - ganhos.length * passo;
   return {
     estudadoSeg: Math.floor(acumulado),
     ganhos,

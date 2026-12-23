@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AreaTexto, Botao, BotaoIcone, CabecalhoTela, Campo, Cartao, Entrada, Modal, Selecao, useAoAbrir } from '../componentes/ui';
 import { diaSP, formatarData, formatarDuracao, formatarHora, instanteSP } from '../dominio/datas';
 import type { ConfigVales } from '../dominio/tipos';
-import { estadoDosVales, fimDoVale, itensDoTreino, segundosDoVale, VALES_PADRAO } from '../dominio/vales';
+import { comNovoEstudoMin, estadoDosVales, fimDoVale, itensDoTreino, segundosDoVale, VALES_PADRAO } from '../dominio/vales';
 import type { EstadoVales, SaldoVale } from '../dominio/vales';
 import { useApp } from '../estado';
 import { prepararAudio, tocarAlerta } from '../plataforma';
@@ -217,7 +217,7 @@ function Configurar({ cfg }: { cfg: ConfigVales }) {
                   repo.salvarConfig({
                     ...dados.config,
                     vales: {
-                      ...rascunho,
+                      ...comNovoEstudoMin(cfg, rascunho.estudoMin, new Date()),
                       atividades: rascunho.atividades.map((a) => ({ nome: a.nome.trim(), minutos: a.minutos, ...(a.treino?.trim() ? { treino: a.treino.trim() } : {}) })),
                     },
                   }),
@@ -231,7 +231,13 @@ function Configurar({ cfg }: { cfg: ConfigVales }) {
             Desligar os vales
           </Botao>
         </div>
-        <p className="text-xs text-suave">Contando o estudo desde {formatarData(new Date(cfg.desde))}.</p>
+        <p className="text-xs text-suave">
+          Contando o estudo desde {formatarData(new Date(cfg.desde))}. Mudar o "um vale a cada" vale a partir do momento em que você salva: o
+          estudo de antes continua contado pela regra da época, e o vale que está pela metade completa-se pela regra nova.
+          {cfg.regrasAnteriores?.length
+            ? ` Antes: ${cfg.regrasAnteriores.map((r) => `um vale a cada ${formatarDuracao(r.estudoMin * 60)} até ${formatarData(new Date(r.ate))}, ${formatarHora(new Date(r.ate))}`).join('; ')}.`
+            : ''}
+        </p>
       </div>
     </Cartao>
   );

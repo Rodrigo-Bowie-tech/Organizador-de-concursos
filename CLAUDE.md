@@ -313,7 +313,7 @@ seed sozinho.
     TEMPO (`saldoSeg` = minutos ganhos − tempo líquido usado, `segundosDoVale`): parar antes guarda a sobra, e o
     próximo uso começa por ela. "Usar" vai até o saldo (`minutos` do uso = saldo, pode ser fracionário); sem saldo
     (menos de 1 min), "Usar adiantado" vai até um vale inteiro. No limite, o vale apita e para sozinho (`fimDoVale`,
-    sem gravar `fim`). Usos antigos terminados antes passam a gastar só o tempo que duraram. O card "Rotina do dia" saiu da
+    sem gravar `fim`). Usos antigos terminados antes passam a gastar só o tempo que duraram. Desde 23/12 (a pedido do usuário: "se eu mudar as horas de se obter um vale, que isso mude a partir daquele tempo, sem mexer nos vales e contabilização já passada"), salvar outro "um vale a cada" guarda a regra antiga em `vales.regrasAnteriores` (`comNovoEstudoMin`): o estudo de antes conta pela regra da época e o vale pela metade completa-se pela nova, contando o que já foi feito para ele. O card "Rotina do dia" saiu da
     Disponibilidade (o `rotina` do planejador continua no código, desligado no Embu);
   - **plano mantido** (`config.planoMantido`, 25/11, a pedido do usuário: "o que não for feito no dia deve ser
     posto no dia seguinte, ajustando os demais, sem retirar nem pôr blocos, a não ser que eu peça"): nenhuma

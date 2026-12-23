@@ -217,6 +217,11 @@ export interface ConfigVales {
   atividades: { nome: string; minutos: number; treino?: string }[];
   /** Instante ISO em que a contagem começou. */
   desde: string;
+  /**
+   * Regras de antes (23/12/2026, a pedido do usuário): até `ate`, um vale a cada `estudoMin`. Mudar o
+   * "um vale a cada" vale só dali em diante; o estudo de antes continua contado pela regra da época.
+   */
+  regrasAnteriores?: { ate: string; estudoMin: number }[];
 }
 
 /** Um vale usado, em `estado/vales` (`itens`). */
