@@ -4,6 +4,10 @@ import {
   acertoSemanal,
   acharTopico,
   distanciaCorte,
+  faltaParaMeta,
+  marcacao,
+  mediasDosColocados,
+  simuladosPorAssunto,
   errosParaRevisar,
   estudoEPausaPorDia,
   estudoEPausaPorDisciplina,
@@ -17,7 +21,7 @@ import {
   todasAsQuestoes,
   totaisEstudoEPausa,
 } from '../../src/dominio/desempenho';
-import type { BlocoPlanejado, Disciplina, ErroCaderno, RegistroQuestoes, Sessao, Topico } from '../../src/dominio/tipos';
+import type { BlocoPlanejado, Disciplina, ErroCaderno, RegistroQuestoes, Sessao, Simulado, Topico } from '../../src/dominio/tipos';
 
 function sessao(inicio: string, minutos: number, extra: Partial<Sessao> = {}): Sessao {
   return {
@@ -191,5 +195,29 @@ describe('simulados', () => {
   it('distância até a nota de corte', () => {
     expect(distanciaCorte({ notaTotal: 62.5 }, 70)).toBe(-7.5);
     expect(distanciaCorte({ notaTotal: 62.5 }, null)).toBeNull();
+  });
+});
+
+describe('meta dos simulados', () => {
+  const sim = (id: string, notas: [string, number, number][], itens?: Simulado['itens']): Simulado => ({
+    id, concursoId: 'c', titulo: id, dia: '2026-12-19', duracaoMin: 0, observacoes: '', itens,
+    notas: notas.map(([d, nota, maximo]) => ({ disciplinaId: d, nome: d, nota, maximo })),
+    notaTotal: notas.reduce((t, n) => t + n[1], 0), notaMaxima: notas.reduce((t, n) => t + n[2], 0),
+  });
+  it('soma os assuntos dos simulados e diz quanto falta para 62%, arredondando para cima', () => {
+    const lista = [sim('s1', [['inst', 8, 24], ['cad', 0, 3], ['nr10', 4, 7]]), sim('s2', [['inst', 9, 21], ['cad', -1, 6], ['nr10', 4, 6]]), { ...sim('x', [['inst', 40, 40]]), concursoId: 'outro' }];
+    expect(simuladosPorAssunto(lista, 'c', 0.62).map((a) => `${a.chave} ${a.nota}/${a.maximo} faltam ${a.falta}`)).toEqual(['inst 17/45 faltam 11', 'cad -1/9 faltam 7', 'nr10 8/13 faltam 0']);
+    expect(faltaParaMeta(56, 90, 0.62)).toBe(0);
+    expect(faltaParaMeta(42, 90, 0.62)).toBe(14);
+  });
+  it('marcação: quanto marcou e quanto acertou do que marcou', () => {
+    const m = marcacao(sim('s1', [], { certos: 48, errados: 6, brancos: 36 }));
+    expect(Math.round(m!.marcou * 100)).toBe(60);
+    expect(Math.round(m!.acertoMarcados * 100)).toBe(89);
+    expect(marcacao(sim('s', []))).toBeNull();
+  });
+  it('média dos colocados em fração de cada prova', () => {
+    const m = mediasDosColocados([{ maximo: 70, notas: [45, 41, 34] }, { maximo: 40, notas: [34, 32] }]);
+    expect(m.map((x) => Math.round(x * 1000) / 1000)).toEqual([0.746, 0.693, 0.486]);
   });
 });

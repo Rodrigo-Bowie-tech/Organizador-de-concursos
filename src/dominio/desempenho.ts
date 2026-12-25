@@ -317,6 +317,51 @@ export function distanciaCorte(s: Pick<Simulado, 'notaTotal'>, notaCorte: number
   return notaCorte === null ? null : Math.round((s.notaTotal - notaCorte) * 100) / 100;
 }
 
+/** A meta em pontos: a fração da nota máxima arredondada para o inteiro mais perto (62% de 90 = 56). */
+export const metaEmPontos = (maximo: number, meta: number) => Math.round(meta * maximo);
+
+/** Quanto falta para a meta em pontos; 0 = na meta. */
+export function faltaParaMeta(nota: number, maximo: number, meta: number): number {
+  return Math.max(0, Math.ceil(metaEmPontos(maximo, meta) - nota));
+}
+
+/** Quanto marcou (fração dos itens) e quanto acertou do que marcou, quando o simulado tem os itens. */
+export function marcacao(s: Pick<Simulado, 'itens'>): { marcou: number; acertoMarcados: number } | null {
+  const i = s.itens;
+  if (!i) return null;
+  const marcados = i.certos + i.errados;
+  const total = marcados + i.brancos;
+  return total > 0 && marcados > 0 ? { marcou: marcados / total, acertoMarcados: i.certos / marcados } : null;
+}
+
+/** Os simulados do concurso somados por assunto, com o que falta para a meta, do que mais falta ao que menos. */
+export function simuladosPorAssunto(simulados: Simulado[], concursoId: Id, meta: number) {
+  const por = new Map<string, { chave: string; nome: string; nota: number; maximo: number }>();
+  for (const s of simulados) {
+    if (s.concursoId !== concursoId) continue;
+    for (const n of s.notas) {
+      const chave = n.disciplinaId ?? `#${n.nome}`;
+      const a = por.get(chave) ?? { chave, nome: n.nome, nota: 0, maximo: 0 };
+      a.nota += n.nota;
+      a.maximo += n.maximo;
+      por.set(chave, a);
+    }
+  }
+  return [...por.values()]
+    .filter((a) => a.maximo > 0)
+    .map((a) => ({ ...a, percentual: a.nota / a.maximo, falta: faltaParaMeta(a.nota, a.maximo, meta) }))
+    .sort((x, y) => y.falta - x.falta || x.percentual - y.percentual);
+}
+
+/** Média de cada colocação (1º, 2º, 3º…) em fração da nota máxima de cada prova. */
+export function mediasDosColocados(colocados: { maximo: number; notas: number[] }[]): number[] {
+  const n = Math.max(0, ...colocados.map((c) => c.notas.length));
+  return Array.from({ length: n }, (_, i) => {
+    const v = colocados.filter((c) => c.maximo > 0 && c.notas[i] !== undefined).map((c) => c.notas[i] / c.maximo);
+    return v.length ? v.reduce((t, x) => t + x, 0) / v.length : 0;
+  });
+}
+
 /** Evolução dos simulados de um concurso, do mais antigo ao mais novo. */
 export function evolucaoSimulados(simulados: Simulado[], concursoId: Id) {
   return simulados

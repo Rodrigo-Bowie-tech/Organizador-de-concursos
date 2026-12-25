@@ -29,6 +29,23 @@ export interface Concurso {
   /** 1 (baixa) a 5 (alta). */
   prioridade: number;
   criadoEm: InstanteISO;
+  /** Meta de nota nos simulados e os primeiros colocados de provas parecidas (tela Simulados). */
+  meta?: MetaConcurso | null;
+}
+
+/**
+ * Meta de nota (25/12/2026, a pedido do usuário, a partir da comparação com os primeiros colocados em
+ * Engenharia Elétrica): `percentual` é a fração da nota máxima (0,62 = 62%), líquida nas provas de certo ou
+ * errado e de acertos nas de múltipla escolha.
+ */
+export interface MetaConcurso {
+  percentual: number;
+  /** Como chegar lá, em uma frase (ex.: "marcar 72 itens, com 64 certos e 8 errados"). */
+  texto?: string;
+  /** Notas do 1º, 2º e 3º colocados em provas parecidas, na escala de `maximo`. */
+  colocados?: { prova: string; maximo: number; notas: number[]; detalhe?: string }[];
+  /** Observação sobre os colocados (de onde vem a meta, por exemplo). */
+  sobreColocados?: string;
 }
 
 export type TipoDisciplina = 'basica' | 'especifica' | 'discursiva';
@@ -387,6 +404,8 @@ export interface Simulado {
   notaTotal: number;
   notaMaxima: number;
   observacoes: string;
+  /** Itens marcados certos, errados e deixados em branco (opcional): quanto marcou e quanto acertou do que marcou. */
+  itens?: { certos: number; errados: number; brancos: number } | null;
 }
 
 /** Fase 6: concurso aberto ou previsto, em `oportunidades/<UF>` (itens por id). */

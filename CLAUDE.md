@@ -527,6 +527,14 @@ seed sozinho.
   … · questões 163–170 do caderno · leitura: Ficha 1…", revisões de 15 min, discursivas `cam26-disc-*` e simulados
   `cam26-sim-*` em 19/12 e 09/01). Disponibilidade: 20h–21h nos dias úteis e 9h–12h nos fins de semana (11 h/semana,
   metas 60 min/dia e 11 h/semana), exceções em 19/12, 09/01, 16/01 (9h–10h) e 17/01 (prova).
+- **Meta e primeiros colocados** (25/12/2026, a pedido do usuário, a partir da comparação dele com os primeiros
+  colocados em Engenharia Elétrica): `Concurso.meta` (`percentual` da nota máxima, `texto`, `colocados` com as notas do
+  1º/2º/3º de provas parecidas e `sobreColocados`) aparece no topo da tela Simulados (cartão "Meta e primeiros
+  colocados"): cada simulado contra a meta (meta em pontos = percentual × máximo, arredondado), os assuntos dos
+  simulados do concurso somados com o que falta (`simuladosPorAssunto`; menos de 10 itens = amostra pequena) e a
+  tabela dos colocados com a média de cada posição. `Simulado.itens` (certos, errados, brancos; opcional no
+  formulário) mostra quanto marcou e quanto acertou do que marcou. Câmara: 62% líquidos (56 em 90); TRF3: 80% (32 em
+  40). O termômetro do objetivo continua com a sua própria meta (`PRONTIDAO`).
 - **TRF3, edital de 2023** (Vunesp; o PDF foi enviado pelo usuário em 15/12): concurso `trf3-ee` com 15 disciplinas
   `trf3-*`: 11 de conhecimentos específicos (40 questões, peso 2; a divisão das 40 entre elas é estimativa), Língua
   Portuguesa 10, Matemática e Raciocínio Lógico 5, Noções de Direito e Gestão Pública 5 (peso 1) e a discursiva (2
