@@ -535,6 +535,14 @@ seed sozinho.
   tabela dos colocados com a média de cada posição. `Simulado.itens` (certos, errados, brancos; opcional no
   formulário) mostra quanto marcou e quanto acertou do que marcou. Câmara: 62% líquidos (56 em 90); TRF3: 80% (32 em
   40). O termômetro do objetivo continua com a sua própria meta (`PRONTIDAO`).
+- **Plano novo de 64 blocos** (25/12/2026, a pedido do usuário: "acrescente aos blocos já existentes a partir de
+  amanhã, com uma hora o que já está lá, e uma hora desse plano novo… sempre pular pra frente se eu não marcar"):
+  blocos `pn-01` a `pn-64` (1 h, `fixo`, `tipo`/`motivo` `questoes`, `concursoId: null` para formarem uma fila própria
+  no `adiarNaoFeitos`, sem o limite da prova da Câmara), um por dia de 26/12/2026 a 01/03/2027 (16 e 17/01 livres):
+  até 15/01 às 21h nos dias úteis e às 12h nos fins de semana (a agenda da Câmara ficou com 20h–21h nos dias úteis e
+  9h–12h nos fins de semana); depois, 20h nos dias úteis e 9h nos fins de semana. Blocos 1–22 e os só da Câmara nas
+  disciplinas `cam26-*`; os demais nas `trf3-*`. O título traz subtópicos, o que estudar, as questões, os itens dos
+  simulados e o critério de consolidado (80% sem brancos). Metas por banca no texto da meta do TRF3 (Vunesp 33/40).
 - **TRF3, edital de 2023** (Vunesp; o PDF foi enviado pelo usuário em 15/12): concurso `trf3-ee` com 15 disciplinas
   `trf3-*`: 11 de conhecimentos específicos (40 questões, peso 2; a divisão das 40 entre elas é estimativa), Língua
   Portuguesa 10, Matemática e Raciocínio Lógico 5, Noções de Direito e Gestão Pública 5 (peso 1) e a discursiva (2
